@@ -28,6 +28,7 @@ struct HealthArchivePage: View {
                 }
                 Toggle("同步健康档案到 Mac", isOn: Binding(get: { library.sync.healthEnabled },
                                                           set: library.sync.includeHealth))
+                Text(library.sync.message).font(.footnote).foregroundStyle(.secondary)
                 if !library.sync.enabled { Text("局域网自动同步已暂停").foregroundStyle(.secondary) }
                 if library.health.count > 0 {
                     Button("删除本机健康档案", role: .destructive) { clear = true }
@@ -54,8 +55,8 @@ struct HealthArchivePage: View {
                         LabeledContent(row.kind.title, value: formatted(row))
                         Text(row.date.formatted(date: .omitted, time: .standard) + " · " + row.source)
                             .font(.caption).foregroundStyle(.secondary)
-                        if let points = row.points {
-                            Text("起点 " + String(format: "%.5f, %.5f", points[0].latitude, points[0].longitude))
+                        if let start = row.points?.first {
+                            Text("起点 " + String(format: "%.5f, %.5f", start.latitude, start.longitude))
                                 .font(.caption)
                         }
                     }

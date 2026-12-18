@@ -140,4 +140,10 @@ DaymarkWatch 是独立应用目标，由 iOS 嵌入。手表只持有采集队�
 
 ## R22 每日健康
 
-iOS 端 HealthPage 依赖 HealthReading，HealthReader 在页面内向 HealthKit 请求单日统计及训练列表。路线按用户选中的训练流式读取，分段绘制本地轮廓，不请求底图。没有新手表任务。相比写入 Journal，按需查询保留系统授权边界且无需迁移，代价是系统移除或限制历史数据后 Daymark 不能独立还原。未来若增加存档须单独评估授权、加密、可删除性及来源。
+iOS 端 HealthPage 依赖 HealthReading，HealthReader 在页面内向 HealthKit 请求单日统计及训练列表。路线按用户选中的训练流式读取，分段绘制本地轮廓，不请求底图。没有新手表任务。相比写入 Journal，按需查询保留系统授权边界且无需迁移，代价是系统移除或限制历史数据后 Daymark 不能独立还原。R23 另设可选的归档通路。
+
+## R23 健康历史
+
+沿用实时摘要，另用 HealthImporter 轮询各 HKAnchoredObjectQueryDescriptor，首次无开始日期限制。前台解锁时启动，失活停止。每类型每轮至多 512 条或一条路线，单项失败不阻塞其他类型。每批 SQLite 事务同时提交样本和系统锚点，失败保留上个断点。相比把每个心率点做成 LifeEvent，独立索引无需将整个历史载入时间线、搜索和 AI。代价是统计需区分原始样本和 HealthKit 去重值。
+
+沿用局域网 TLS 预共享密钥。Mac 在第一次索引声明 acceptsHealthV1，iPhone 在第二次索引按授权提供 healthSource。只有双方同意才追加从 Mac 游标之后开始的压缩帧。Mac 每批将序号与样本一次提交。普通资料仍双向，健康只向 Mac 追加。断线后按已提交序号继续，首次同步可能跨多轮。旧端无扩展帧。回退时旧版不会管理新增表，不可依赖其备份或清库。

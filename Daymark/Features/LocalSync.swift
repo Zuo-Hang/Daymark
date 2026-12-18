@@ -51,6 +51,13 @@ private enum SyncIdentity {
     private(set) var enabled = !UserDefaults.standard.bool(forKey: "sync.paused")
     private(set) var healthEnabled = UserDefaults.standard.bool(forKey: "sync.health.v1")
     func includeHealth(_ value: Bool) {
+        if value {
+            guard let key = try? SyncIdentity.load() else {
+                message = "请先配对 Mac 后再启用健康同步"
+                return
+            }
+            UserDefaults.standard.set(Data(SHA256.hash(data: key)), forKey: "sync.health.group")
+        } else { UserDefaults.standard.removeObject(forKey: "sync.health.group") }
         healthEnabled = value
         UserDefaults.standard.set(value, forKey: "sync.health.v1")
         restart()
@@ -118,6 +125,10 @@ private enum SyncIdentity {
             }
             #endif
             guard let key = try SyncIdentity.load() else { message = "等待本机授权"; return }
+            if healthEnabled && UserDefaults.standard.data(forKey: "sync.health.group") != Data(SHA256.hash(data: key)) {
+                includeHealth(false)
+                return
+            }
             message = "正在发现设备"
             #if os(macOS)
             let service = try NWListener(using: SyncTransport.parameters(key))
@@ -240,6 +251,42 @@ struct LocalSyncSection: View {
     @State private var rotate = false
     var body: some View {
         let sync = library.sync
+        Group {
+        #if os(macOS)
+        ManagementGroup(title: "设备同步") {
+            ManagementRow(title: "局域网自动同步", icon: "arrow.triangle.2.circlepath",
+                          note: sync.message + (sync.last.map { " · 上次完成 " + $0.formatted() } ?? "")) {
+                if sync.enabled { Button("重新连接") { sync.restart() } }
+                Toggle("局域网自动同步", isOn: Binding(get: { sync.enabled }, set: sync.toggle)).labelsHidden()
+            }
+            if sync.enabled {
+                Divider().padding(.leading, 44)
+                ManagementRow(title: "设备密钥", icon: "key",
+                              note: "同一密钥的设备可同步记录、原件和分析。请勿分享密钥。") {
+                    if code.isEmpty {
+                        Button("显示设备密钥") {
+                            do { code = try SyncIdentity.load()?.base64EncodedString() ?? "" }
+                            catch { problem = true }
+                        }
+                    } else {
+                        Button("隐藏密钥") { code = "" }
+                    }
+                }
+                if !code.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(code).font(.body.monospaced()).textSelection(.enabled)
+                        Button("更换密钥并断开旧设备…", role: .destructive) { rotate = true }
+                            .confirmationDialog("所有移动设备将需要重新授权", isPresented: $rotate) {
+                                Button("更换密钥", role: .destructive) {
+                                    do { try sync.renew(); code = "" } catch { problem = true }
+                                }
+                            }
+                    }.padding(.leading, 44).padding(.bottom, 14)
+                }
+                if problem { Text("请检查密钥或钥匙串权限。").foregroundStyle(.red).padding(.bottom, 12) }
+            }
+        }
+        #else
         Section {
             Toggle("局域网自动同步", isOn: Binding(get: { sync.enabled }, set: sync.toggle))
             if sync.enabled {
@@ -249,23 +296,6 @@ struct LocalSyncSection: View {
                     Button("重新连接") { sync.restart() }
                 }
                 if let date = sync.last { Text("上次完成 " + date.formatted()).foregroundStyle(.secondary) }
-                #if os(macOS)
-                if code.isEmpty {
-                    Button("显示设备密钥") {
-                        do { code = try SyncIdentity.load()?.base64EncodedString() ?? "" }
-                        catch { problem = true }
-                    }
-                } else {
-                    Text(code).font(.body.monospaced()).textSelection(.enabled)
-                    Button("隐藏密钥") { code = "" }
-                    Button("更换密钥并断开旧设备", role: .destructive) { rotate = true }
-                        .confirmationDialog("所有移动设备将需要重新授权", isPresented: $rotate) {
-                            Button("更换密钥", role: .destructive) {
-                                do { try sync.renew(); code = "" } catch { problem = true }
-                            }
-                        }
-                }
-                #else
                 SecureField("备用方式 · 粘贴 Mac 设备密钥", text: $code)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                 if !code.isEmpty {
@@ -274,11 +304,12 @@ struct LocalSyncSection: View {
                         catch { problem = true }
                     }
                 }
-                #endif
                 if problem { Text("请检查密钥或钥匙串权限。").foregroundStyle(.red) }
             }
         } header: { Text("设备同步") } footer: {
             Text("只与持有相同密钥的设备交换全部已保存记录、原件和分析。请勿分享密钥。删除仅限本机，另一端副本需单独删除。")
+        }
+        #endif
         }
         .onDisappear { code = "" }
         .onChange(of: sync.enabled) { _, _ in code = "" }

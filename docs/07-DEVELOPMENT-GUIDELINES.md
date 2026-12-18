@@ -29,6 +29,8 @@
 | R6 删除与共享引用 | Journal.delete，每份媒体仅归属一个事件 | 共享媒体不误删，取消后的迟到任务无法重新写回 |
 | R9 本机照片分析 | [PhotoAnalyzer](../Daymark/Features/PhotoAnalyzer.swift) 和 [PhotoChecks](../Tests/PhotoChecks.swift) | 自动入队、手动模式、缺模型、拒绝与删除、v6 校验、外部摘要隔离 |
 | R20 定位策略 | [采样策略](../Daymark/Core/RoutePoint.swift) · [合成测试](../Tests/SamplingChecks.swift) | 旧设置迁移、分档、充电与低电量、近距离和折返、重传和删除。真机另验撤权、静止重启、后台指示、补点、无运动授权和耗电 |
+| R24 Mac 管理页 | [管理组件](../DaymarkMac/Management.swift) · [页面](../Daymark/Features/DataCenter.swift) | 查看浅色宽窗、深色窄窗、主题选中、空库与非空库按钮、密钥折叠和隐私提示 |
+| R23 健康持久化 | [样本与压缩](../Daymark/Core/HealthArchive.swift) · [档案](../Tests/HealthArchiveChecks.swift) · [独立读取](../Tests/verify_health.py) | 事务回滚、扫描续传、关闭授权不外发、去重、删除屏障、加密恢复、旧格式。真机另验授权扩展、撤权、长时间导入、可用空间及 Mac 断连重试 |
 | R22 每日健康 | [读取](../Daymark/Features/HealthReader.swift) · [页面](../Daymark/Features/HealthPage.swift) · [测试](../Tests/HealthChecks.swift) | 合成跨夜、重叠、间隙、空样本、夏令时。真机逐项验证签名、选择性授权、撤权、迟到样本、路线单独授权、锁定与解锁刷新 |
 | R21 自我独白 | [设置](../Daymark/Features/DataCenter.swift) · [录音](../Daymark/Features/Composer.swift) · [回归](../Tests/JournalChecks.swift) | 十题切换、授权拒绝、提醒开关、原声回听、改名与归档恢复、旧草稿兼容 |
 | R19 足迹 | [空间计算](../Daymark/Core/Footprints.swift) · [轨迹测试](../Tests/RouteChecks.swift) | 检查跨日断段、聚类、停留配对、十分钟窗口、过滤、v9 归档与新旧同步协商、四种导出。手动验收切换底图、回放中断、用户确认查询、从记忆返回地图、真实设备导出 |

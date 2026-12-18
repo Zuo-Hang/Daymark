@@ -23,6 +23,9 @@ extension JournalChecks {
         let unchanged = try await reopened.healthAnchor(.pulse)
         precondition(unchanged == anchor)
         let backup = try await reopened.export()
+        if let path = ProcessInfo.processInfo.environment["DAYMARK_HEALTH_FIXTURE"] {
+            try backup.write(to: URL(fileURLWithPath: path), options: .withoutOverwriting)
+        }
         let plain = try JSONSerialization.jsonObject(with: backup) as! [String:Any]
         precondition(plain["version"] as? Int == 10 && (plain["health"] as? [Any])?.count == 2)
         let target = Journal(root: temp.appendingPathComponent("restore"))
@@ -40,6 +43,29 @@ extension JournalChecks {
         try await target.saveHealth(rows,kind: .pulse, anchor: anchor)
         let remaining = try await target.healthInfo().count
         precondition(remaining == 0)
+        let route = HealthRecord(id: UUID(), kind: .route, start: 100, end: 110, source: "test", bundle: "test", value: 1,
+                                 points: [.init(time: 101, latitude: 31, longitude: 121, altitude: 25, accuracy: 7)])
+        try await reopened.saveHealth([route], kind: .route, anchor: anchor)
+        _ = try await reopened.add(.text, text: "synthetic", date: rows[0].date)
+        let mixed = try await reopened.export()
+        let restoredMixed = Journal(root: temp.appendingPathComponent("mixed"))
+        try await restoredMixed.load()
+        try await restoredMixed.restore(mixed)
+        let tracks = try await restoredMixed.healthRows(on: DateInterval(start: route.date, duration: 60))
+        let text = await restoredMixed.events.first
+        precondition(tracks == [route] && text?.text == "synthetic")
+        let replica = Journal(root: temp.appendingPathComponent("replica"))
+        try await replica.load()
+        let peer = try await reopened.healthSource()
+        let first = try await reopened.healthPage(after: 0)!
+        try await replica.receiveHealth(first, source: peer)
+        let resumed = Journal(root: temp.appendingPathComponent("replica"))
+        try await resumed.load()
+        let cursor = try await resumed.healthCursor(peer)
+        let next = try await reopened.healthPage(after: cursor)!
+        try await resumed.receiveHealth(next, source: peer)
+        let total = try await resumed.healthInfo().count
+        precondition(total == 521)
         print("PASS — health checkpoints, UUID dedup, rollback, encrypted v10 restore, deletion fences")
     }
 }

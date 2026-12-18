@@ -134,3 +134,11 @@ WristPacket v1 为临时二进制 plist，含 UUID、采集时间、时区、可
 ## R22 健康只读视图
 
 BodyDay 仅在内存中存在，不修改 LifeEvent、SQLite、同步或归档版本。health.read.v1 只表示用户选择启用本机查询。活动与训练按当前时区的自然日起始时间筛选，累计量取 HealthKit 累计值，身体指标取可读样本均值。睡眠窗口为前一日正午至所选日正午，取有效睡眠区间并集，各分期单独合并，跨来源可能互相重叠，不可累加。无值不补零。路线仅展示至少两点的片段，间隔超过两分钟断开。
+
+## R23 健康档案 v10
+
+SQLite 新增 body（自增序号、来源 UUID、开始时间和 JSON）、bodyState（本机锚点、库标识和接收游标）、bodyBlocked（本机删除屏障）。同 UUID 只保存一次。Apple 健康中已撤回的历史不会自动删除档案副本。新 UUID 视为新样本。原始系统元数据、设备配置和训练内部统计不完整复制。
+
+记录 id、kind、start/end（Unix 秒，小数）、source、bundle、value。steps 步，distance 千米，energy 千卡，exercise 分钟，pulse/rest/breathing 次每分，hrv 毫秒，oxygen 百分数，wrist 摄氏度。sleep/workout 为秒和 HealthKit code。route 为点数，points 记录 Unix 秒、纬度、经度、高度与水平误差（米）。单路线超过十万点、单样本超过 19 MB 时停止该类型本批，显示未完成，不截断保存。
+
+存在样本才生成 v10，事件、媒体与分析校验沿用原格式。health 为每块最多 512 条的数组。按排序键、不转义斜线的紧凑 JSON 计算 healthDigest（SHA-256 十六进制）。deflate 是 Base64 的原始 DEFLATE 流，解压出 JSON 数组，用 size 和 digest（Base64 SHA-256）校验。独立读取示例见 Tests/verify_health.py。空库恢复与事件在同一数据库事务提交，遇到重复 UUID、校验错误或字段不合法则回滚。授权、系统锚点、删除标记和同步进度不随档案走。无健康样本仍沿用 v3–v9，支持读取 v1–v9。

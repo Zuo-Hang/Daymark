@@ -37,12 +37,12 @@ extension JournalChecks {
         listener.start(queue: queue)
         for _ in 0..<100 where (listener.port?.rawValue ?? 0) == 0 { try await Task.sleep(for: .milliseconds(30)) }
         guard let port = listener.port else { throw JournalError.invalid }
-        for secret in [Data(repeating: 41, count: 32),key] {
+        for (round, secret) in [Data(repeating: 41, count: 32),key,key,key].enumerated() {
             let link = NWConnection(host: "::1", port: port, using: try SyncTransport.parameters(secret))
             link.start(queue: queue)
             defer { link.cancel() }
             queue.asyncAfter(deadline: .now()+6) { link.cancel() }
-            let wire = SyncTransport(connection: link, journal: a, cache: temp.appendingPathComponent("return"), healthEnabled: true)
+            let wire = SyncTransport(connection: link, journal: a, cache: temp.appendingPathComponent("return"), healthEnabled: round >= 2)
             if secret != key {
                 await rejects { _ = try await wire.exchange(server: false) }
                 let count = await b.events.count
@@ -50,6 +50,8 @@ extension JournalChecks {
             } else {
                 let result = try await wire.exchange(server: false)
                 precondition(result == 0)
+                let received = try await b.healthInfo()
+                precondition(received.count == (round == 1 ? 0 : 1))
             }
         }
         let healthCount = try await b.healthInfo().count

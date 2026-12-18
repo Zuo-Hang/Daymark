@@ -58,6 +58,10 @@ struct DataCenter: View {
     @State private var message: String?
     var body: some View {
         Group {
+            Group {
+            #if os(macOS)
+            desktopData
+            #else
             List {
                 if !library.drafts.isEmpty || library.draftError != nil {
                     Section {
@@ -96,12 +100,9 @@ struct DataCenter: View {
                 } footer: { Text("不影响旧清单、系统照片和已导出的副本。").font(DS.meta).foregroundStyle(.secondary) }
                 if working { ProgressView() }
                 if let message { Text(message) }
-            }.disabled(working)
-            #if os(iOS)
-            .listStyle(.plain).pageTitle("数据与同步")
-            #else
-            .sectionPage("数据")
+            }.listStyle(.plain).pageTitle("数据与同步")
             #endif
+            }.disabled(working)
             .daymarkSheet(isPresented: $secureBackup) { SecureBackup(restoring: library.empty) }
             .confirmationDialog("明文包含健康档案、位置坐标、私人记录、照片元数据和录音。仍要导出？", isPresented: $plainWarning, titleVisibility: .visible) {
                 Button("继续导出明文", role: .destructive) {
@@ -199,16 +200,18 @@ struct Preferences: View {
     @State private var permission = "未请求"
     var body: some View {
         NavigationStack {
+            Group {
+            #if os(macOS)
+            desktopSettings
+            #else
             List {
                 ThemeChooser()
                 NavigationLink { InterviewPage(startInterview: startInterview, editorBusy: editorBusy) } label: {
                     Label("自我独白", systemImage: "person.wave.2")
                 }
-                #if os(iOS)
                 NavigationLink { DataCenter() } label: {
                     Label("数据与同步", systemImage: "externaldrive").badge(library.drafts.count)
                 }
-                #endif
                 Section {
                     Picker("照片解析", selection: Binding(get: { library.service.photoMode },
                         set: { mode in Task { await library.service.setPhotoMode(mode) } })) {
@@ -234,28 +237,18 @@ struct Preferences: View {
                 } header: { Text("智能整理") } footer: {
                     Text("自动处理仅在本机运行。支持的离线语言取决于设备。外部 AI 仅手动调用。照片详情双击 AI 可直接发送。").font(DS.meta).foregroundStyle(.secondary)
                 }
-                #if os(iOS)
                 NavigationLink { HealthPage() } label: {
                     Label("每日健康", systemImage: "heart.text.square")
                 }
                 Section("每日轨迹") { RouteControls() }
-                #endif
                 Section("采集权限") {
                     LabeledContent { Text(permission) } label: { Label("麦克风", systemImage: "mic") }
                     LabeledContent { Text("仅限手动选择") } label: { Label("照片", systemImage: "photo") }
-                    #if os(iOS)
                     Button("打开系统设置") {
                         if let url = URL(string: UIApplication.openSettingsURLString) {
                             UIApplication.shared.open(url)
                         }
                     }
-                    #else
-                    Button("打开隐私与安全性设置") {
-                        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy") {
-                            NSWorkspace.shared.open(url)
-                        }
-                    }
-                    #endif
                 }
                 Section {
                     Button(privacy.enabled ? "关闭应用锁" : "开启应用锁") {
@@ -263,11 +256,7 @@ struct Preferences: View {
                     }.disabled(privacy.verifying)
                     if let error = privacy.error { Text(error).font(.caption) }
                 } footer: {
-                    #if os(macOS)
-                    Text("开启后，启动或从其他应用返回时，需用触控 ID 或 Mac 登录密码解锁。").font(DS.meta).foregroundStyle(.secondary)
-                    #else
                     Text("开启后，启动或从后台返回时需通过面容 ID、触控 ID 或设备密码验证。").font(DS.meta).foregroundStyle(.secondary)
-                    #endif
                 }
                 Section("隐私") {
                     Label("记录仅保存在本机", systemImage: "iphone")
@@ -277,6 +266,8 @@ struct Preferences: View {
                 }
                 Section("关于") { LabeledContent("Daymark", value: (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") + " · 开发版") }
             }.sectionPage("设置")
+            #endif
+            }
             .onChange(of: phase, initial: true) { _, _ in
                 switch AVAudioApplication.shared.recordPermission {
                 case .granted: permission = "已允许"
@@ -539,3 +530,117 @@ private struct InterviewPage: View {
         }
     }
 }
+
+#if os(macOS)
+private extension DataCenter {
+    var desktopData: some View {
+        ManagementPage {
+            MacStorage(events: library.events)
+            if !library.drafts.isEmpty || library.draftError != nil {
+                ManagementGroup(title: "录音草稿 · 不随资料库备份或删除") {
+                    if let error = library.draftError {
+                        ManagementRow(title: error, icon: "exclamationmark.triangle") {
+                            Button("重试") { library.refreshDrafts() }
+                        }
+                    }
+                    ForEach(library.drafts) { draft in DraftRow(draft: draft).padding(.vertical, 10) }
+                }
+            }
+            ManagementGroup(title: "") {
+                ManagementLink(title: "健康档案", icon: "heart.text.square",
+                               detail: library.healthError ? "读取失败" : "\(library.health.count) 条样本") { HealthArchivePage() }
+                Divider().padding(.leading, 44)
+                ManagementLink(title: "每日轨迹", icon: "map",
+                               detail: "\(library.events.filter { $0.routePoint != nil }.count) 个位置") { DailyRoute() }
+                Divider().padding(.leading, 44)
+                ManagementLink(title: "任务与结果", icon: "checklist") { ProcessingList() }
+            }
+            LocalSyncSection()
+            ManagementGroup(title: "备份与迁移") {
+                ManagementRow(title: "加密备份", icon: "lock.doc", note: "含记录、原件、健康和轨迹，不含草稿。仅可恢复到空库。") {
+                    Button(library.empty ? "恢复加密备份…" : "创建加密备份…") { secureBackup = true }
+                        .buttonStyle(.borderedProminent)
+                }
+                Divider().padding(.leading, 44)
+                ManagementRow(title: "明文 JSON", icon: "doc.text", note: "文件含私人资料，没有密码保护。") {
+                    Button("导出…") { plainWarning = true }.disabled(library.empty)
+                    Button("恢复…") { importing = true }.disabled(!library.empty)
+                }
+            }
+            if working { ProgressView() }
+            if let message { Text(message).foregroundStyle(.secondary).textSelection(.enabled) }
+            ManagementGroup(title: "") {
+                ManagementRow(title: "清空本机资料库", icon: "trash", note: "保留旧清单、系统照片、草稿和其他设备上的副本。", color: .red) {
+                    Button("删除全部记录…", role: .destructive) { deleting = true }
+                        .foregroundStyle(.red).disabled(library.empty)
+                }
+            }
+        }
+    }
+}
+
+private extension Preferences {
+    var desktopSettings: some View {
+        ManagementPage {
+            ManagementGroup(title: "外观与记录") {
+                MacPalette()
+                Divider().padding(.leading, 44)
+                ManagementLink(title: "自我独白", icon: "person.wave.2", detail: "问题与提醒") {
+                    InterviewPage(startInterview: startInterview, editorBusy: editorBusy)
+                }
+            }
+            ManagementGroup(title: "智能整理") {
+                ManagementRow(title: "照片解析", icon: "photo.on.rectangle", note: PhotoAnalyzer.status) {
+                    Picker("照片解析", selection: Binding(get: { library.service.photoMode },
+                        set: { mode in Task { await library.service.setPhotoMode(mode) } })) {
+                        ForEach(PhotoMode.allCases, id: \.self) { mode in Text(mode.title).tag(mode) }
+                    }.labelsHidden().frame(width: 186)
+                }
+                Divider().padding(.leading, 44)
+                ManagementRow(title: "转录语言", icon: "globe") {
+                    Picker("转录语言", selection: Binding(get: { library.service.language },
+                        set: { library.service.language = $0 })) {
+                        Text("普通话").tag("zh-CN")
+                        Text("粤语").tag("zh-HK")
+                        Text("英语").tag("en-US")
+                    }.labelsHidden().frame(width: 124)
+                }
+                Divider().padding(.leading, 44)
+                ManagementRow(title: "自动转录新录音", icon: "waveform", note: "在本机转录，可用语言取决于设备。") {
+                    Toggle("自动转录新录音", isOn: Binding(get: { library.service.autoSpeech },
+                        set: { value in Task { await library.service.setAutomatic(value, audio: true) } })).labelsHidden()
+                }
+                Divider().padding(.leading, 44)
+                ManagementRow(title: "自动整理文字和非照片说明", icon: "text.alignleft") {
+                    Toggle("自动整理文字和非照片说明", isOn: Binding(get: { library.service.automatic },
+                        set: { value in Task { await library.service.setAutomatic(value, audio: false) } })).labelsHidden()
+                }
+                Divider().padding(.leading, 44)
+                ManagementLink(title: "AI 摘要接口", icon: "sparkles", note: "仅手动发送。双击照片详情里的 AI 按钮会直接发送。") { APISettings() }
+            }
+            ManagementGroup(title: "隐私与安全") {
+                ManagementRow(title: "采集权限", icon: "mic", note: "麦克风\(permission) · 照片仅限手动选择") {
+                    Button("系统设置…") {
+                        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy") {
+                            NSWorkspace.shared.open(url)
+                        }
+                    }
+                }
+                Divider().padding(.leading, 44)
+                ManagementRow(title: "应用锁", icon: privacy.enabled ? "lock.fill" : "lock.open",
+                              note: "启动或切回 Daymark 时，用触控 ID 或 Mac 登录密码解锁。") {
+                    Button(privacy.enabled ? "关闭应用锁…" : "开启应用锁…") {
+                        Task { await privacy.verify(changeSetting: true) }
+                    }.disabled(privacy.verifying)
+                }
+                if let error = privacy.error { Text(error).foregroundStyle(.red).padding(.bottom, 12) }
+            }
+            HStack {
+                Text("资料保存在本机。卸载前请在「数据」中创建备份。")
+                Spacer()
+                Text("Daymark " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") + " · 开发版")
+            }.font(.system(size: 12)).foregroundStyle(.secondary).padding(.horizontal, 4)
+        }
+    }
+}
+#endif

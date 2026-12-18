@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>NSHealthShareUsageDescription</key>
-    <string>在每日健康中按日期查看睡眠、心率、血氧、手腕温度、活动和体能训练。另选运动路线后可在本机查看轨迹。仅读取，不写入或上传。</string>
+    <string>在每日健康中按日期查看睡眠、心率、血氧、手腕温度、活动和体能训练。可另选运动路线。开启归档后保存历史样本并纳入备份，两端授权后可同步到 Mac。不写入 Apple 健康。</string>
     <key>NSMotionUsageDescription</key>
     <string>开启运动辅助后，在本机区分步行、骑行、乘车和静止，调整足迹采样间距。不保存运动历史。</string>
     <key>NSLocationWhenInUseUsageDescription</key>
