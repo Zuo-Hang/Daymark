@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import UniformTypeIdentifiers
 
 @main
 struct DaymarkDesktop: App {
@@ -32,7 +33,9 @@ struct DaymarkDesktop: App {
                     Button("知道了") { library.service.notice = nil }
                 } message: { Text(library.service.notice ?? "") }
             .modifier(PrivacyCover(privacy: privacy))
+            .onDisappear { ProfileStore.endSession() }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
+                ProfileStore.endSession()
                 privacy.enterBackground()
             }
             .onChange(of: phase) { _, value in
@@ -145,6 +148,7 @@ private struct DesktopLibrary: View {
             }
             .navigationTitle(editing ? "新建记录" : page.rawValue)
         }
+        .modifier(PhotoDropTarget(selectedDay: page == .timeline && restricted ? library.day : nil))
     }
 
     private func action(_ title: String, _ symbol: String) -> some View {
@@ -280,4 +284,83 @@ struct DesktopSheet<Content: View>: View {
     }
 
     @objc private func stopRecording() { owner?.finish() }
+}
+
+private struct PhotoDropTarget: ViewModifier {
+    let selectedDay: Date?
+    @Environment(Library.self) private var library
+    @Environment(Privacy.self) private var privacy
+    @Environment(\.daymarkTheme) private var theme
+    @State private var hovering = false
+    @State private var pending = 0
+    @State private var saved = 0
+    @State private var failed = 0
+    @State private var dismissNotice: Task<Void, Never>?
+
+    func body(content: Content) -> some View {
+        content
+            .onDrop(of: [.image, .fileURL], isTargeted: $hovering, perform: receive)
+            .overlay(alignment: .bottom) {
+                if !privacy.locked {
+                    if hovering {
+                        RoundedRectangle(cornerRadius: 16).fill(theme.accent.opacity(0.08))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 16)
+                                    .strokeBorder(theme.accent, style: StrokeStyle(lineWidth: 2, dash: [8, 5]))
+                            }
+                            .padding(8).allowsHitTesting(false)
+                    }
+                    if hovering || pending > 0 || saved + failed > 0 {
+                        Label(notice, systemImage: hovering ? "photo.badge.plus" :
+                                pending > 0 ? "tray.and.arrow.down" : failed > 0 ? "exclamationmark.triangle" : "checkmark.circle.fill")
+                            .font(.headline).padding(.horizontal, 18).padding(.vertical, 11)
+                            .background(.regularMaterial, in: Capsule())
+                            .shadow(color: .black.opacity(0.1), radius: 8, y: 3)
+                            .padding(.bottom, 24).allowsHitTesting(false)
+                    }
+                }
+            }
+    }
+
+    private var notice: String {
+        if hovering { return "松开即可将照片保存为新记录" }
+        if pending > 0 { return "正在保存照片…" }
+        if failed == 0 { return saved == 1 ? "照片已保存到时间线" : "已保存 \(saved) 条照片记录" }
+        return (saved > 0 ? "已保存 \(saved) 条，" : "") + "\(failed) 项未保存，请检查图片格式、大小和可用空间"
+    }
+
+    private func receive(_ providers: [NSItemProvider]) -> Bool {
+        guard library.ready, !privacy.locked, !providers.isEmpty else { return false }
+        let date = selectedDay.flatMap { Calendar.current.isDateInToday($0) ? nil : $0 } ?? Date()
+        dismissNotice?.cancel()
+        if pending == 0 { saved = 0; failed = 0 }
+        pending += providers.count
+        for provider in providers {
+            DroppedPhoto.load(provider) { result in
+                Task { @MainActor in await store(result, date: date) }
+            }
+        }
+        return true
+    }
+
+    private func store(_ result: Result<VisualMedia, Error>, date: Date) async {
+        do {
+            let photo = try result.get()
+            guard library.ready, !privacy.locked else { throw JournalError.invalid }
+            let id = try await library.journal.add(.photo, text: "", date: date, media: photo.bytes,
+                                                   queuePhoto: library.service.photoMode != .manual)
+            saved += 1
+            await library.refresh()
+            if let event = library.events.first(where: { $0.id == id }) {
+                await library.service.submit(event, automaticRequest: true)
+            }
+        } catch { failed += 1 }
+        pending -= 1
+        guard pending == 0 else { return }
+        dismissNotice = Task {
+            do { try await Task.sleep(for: .seconds(failed > 0 ? 5 : 2)) } catch { return }
+            saved = 0
+            failed = 0
+        }
+    }
 }

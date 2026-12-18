@@ -339,6 +339,13 @@ actor Journal {
         guard hash(data) == event.digest, data.count == event.bytes else { throw JournalError.missing }
         return data
     }
+    #if os(macOS)
+    func verifiedAudioURL(_ item: LifeEvent, part: Int) throws -> URL {
+        guard item.source == .audio, item.files.indices.contains(part) else { throw JournalError.invalid }
+        _ = try original(item, part: part)
+        return root.appendingPathComponent(item.files[part])
+    }
+    #endif
     func videoURL(_ item: LifeEvent) throws -> URL {
         guard item.source == .video else { throw JournalError.invalid }
         guard loaded, events.contains(item) else { throw JournalError.missing }

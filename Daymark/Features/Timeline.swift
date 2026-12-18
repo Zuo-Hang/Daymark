@@ -252,9 +252,34 @@ struct FeedPhoto: View {
     let square: Bool
     @State private var photo: CGImage?
     @State private var failed = false
+    #if os(macOS)
+    @State private var thumbnailSize = CGSize(width: 264, height: 198)
+    #endif
+
+    private var pixelLimit: Int {
+        #if os(macOS)
+        square ? 480 : 560
+        #else
+        square ? 480 : 1200
+        #endif
+    }
+
+    @ViewBuilder private var canvas: some View {
+        #if os(macOS)
+        if square {
+            Rectangle().fill(DS.surface).aspectRatio(1, contentMode: .fit)
+        } else {
+            Rectangle().fill(DS.surface)
+                .aspectRatio(thumbnailSize.width / thumbnailSize.height, contentMode: .fit)
+                .frame(maxWidth: thumbnailSize.width, maxHeight: thumbnailSize.height)
+        }
+        #else
+        Rectangle().fill(DS.surface).aspectRatio(square ? 1 : 1.32, contentMode: .fit)
+        #endif
+    }
 
     var body: some View {
-        Rectangle().fill(DS.surface).aspectRatio(square ? 1 : 1.32, contentMode: .fit)
+        canvas
             .overlay {
                 if let photo {
                     Image(decorative: photo, scale: 1).resizable().scaledToFill()
@@ -264,8 +289,15 @@ struct FeedPhoto: View {
             .task(id: event.id) {
                 guard photo == nil else { return }
                 do {
-                    let value = try await library.journal.feedThumbnail(event, maxSize: square ? 480 : 1200)
+                    let value = try await library.journal.feedThumbnail(event, maxSize: pixelLimit)
                     try Task.checkCancellation()
+                    #if os(macOS)
+                    if !square {
+                        let size = CGSize(width: value.width, height: value.height)
+                        let scale = min(1, 280 / size.width, 200 / size.height)
+                        thumbnailSize = CGSize(width: size.width * scale, height: size.height * scale)
+                    }
+                    #endif
                     photo = value
                 } catch { if !Task.isCancelled { failed = true } }
             }.onDisappear { photo = nil }
@@ -409,8 +441,17 @@ private struct CurrentDetail: View {
     @Environment(Library.self) private var library
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
-    @State private var image: Image?
+    @State private var image: CGImage?
+    #if os(macOS)
+    @State private var viewport = CGSize.zero
+    @State private var viewingPhoto = false
+    #endif
     @State private var player: AVAudioPlayer?
+    #if os(macOS)
+    @State private var boosted = false
+    @State private var preparingBoost = false
+    @State private var boostWarning: String?
+    #endif
     @State private var video: AVPlayer?
     @State private var document: AttachmentDocument?
     @State private var exporting = false
@@ -432,6 +473,45 @@ private struct CurrentDetail: View {
             errorText = "无法播放，请检查音频输出或重试。" + error.localizedDescription
         }
     }
+    private func loadPart() async {
+        player?.stop()
+        player = nil
+        errorText = nil
+        #if os(macOS)
+        preparingBoost = boosted
+        if boosted { boostWarning = nil }
+        if boosted {
+            do {
+                let url = try await library.journal.verifiedAudioURL(event, part: part)
+                let preview = try await ListeningBoost.preview(url)
+                try Task.checkCancellation()
+                player = try AVAudioPlayer(data: preview)
+                preparingBoost = false
+            } catch {
+                guard !Task.isCancelled else { return }
+                preparingBoost = false
+                boosted = false
+                boostWarning = "此片段过长或无法增强，已切回原声。"
+            }
+            return
+        }
+        #endif
+        guard event.source != .text else { return }
+        do {
+            let data = try await library.journal.original(event, part: part)
+            try Task.checkCancellation()
+            if event.source == .video {
+                let url = try await library.journal.videoURL(event)
+                video = AVPlayer(url: url)
+            }
+            if event.source == .file || event.source == .video { document = AttachmentDocument(data: data) }
+            else if event.source == .audio { player = try AVAudioPlayer(data: data) }
+            else {
+                image = thumbnail(data, maxSize: 1600)
+                if image == nil { throw JournalError.invalid }
+            }
+        } catch { if !Task.isCancelled { errorText = error.localizedDescription } }
+    }
     @State private var part = 0
     @State private var deleting = false
     @State private var errorText: String?
@@ -444,7 +524,27 @@ private struct CurrentDetail: View {
                         Label("查看附近足迹 · 按时间推测", systemImage: "map")
                     }
                 }
-                if let image { image.resizable().scaledToFit().accessibilityLabel("记录照片") }
+                if let image {
+                    #if os(macOS)
+                    let bounds = CGSize(width: viewport.width - 2 * DS.inset, height: viewport.height - 144)
+                    let size = PhotoLayout.fit(CGSize(width: image.width, height: image.height), in: bounds)
+                    Image(decorative: image, scale: 1).resizable().scaledToFit()
+                        .frame(width: size.width, height: size.height)
+                        .clipShape(RoundedRectangle(cornerRadius: DS.thumbnailRadius))
+                        .contentShape(Rectangle())
+                        .onTapGesture(count: 2) { viewingPhoto = true }
+                        .help("双击查看大图")
+                        .accessibilityLabel("记录照片")
+                        .accessibilityAction(named: "查看大图") { viewingPhoto = true }
+                        .frame(maxWidth: .infinity)
+                        .sheet(isPresented: $viewingPhoto) {
+                            PhotoViewer(event: event, preview: image)
+                                .presentationSizing(.fitted)
+                        }
+                    #else
+                    Image(decorative: image, scale: 1).resizable().scaledToFit().accessibilityLabel("记录照片")
+                    #endif
+                }
                 if let video { VideoPlayer(player: video).aspectRatio(16/9, contentMode: .fit) }
                 if let document {
                     Label(event.attachmentName ?? event.source.title, systemImage: event.source.icon)
@@ -465,12 +565,20 @@ private struct CurrentDetail: View {
                         Button("重播") { player.currentTime = 0; play(player) }
 
                     }.buttonStyle(.bordered)
+                    #if os(macOS)
+                    Toggle("回放增强 · 仅本次收听", isOn: $boosted)
+                        .help("增强较轻的声音并限制峰值，原始录音保持不变。切换后请重新点击播放。")
+                    #endif
                     TimelineView(.periodic(from: .now, by: 0.25)) { _ in
                         ProgressView(value: min(player.currentTime, player.duration), total: player.duration)
                         Text(String(format: "%.1f / %.1f 秒", player.currentTime, player.duration))
                             .font(DS.meta.monospacedDigit())
                     }
                 }
+                #if os(macOS)
+                if let boostWarning { Text(boostWarning).foregroundStyle(.secondary) }
+                if preparingBoost { ProgressView("正在增强回放") }
+                #endif
                 if !event.text.isEmpty { Text(event.text).textSelection(.enabled) }
                 Text("来源 · \(event.source.title)\n保存于 \(event.createdAt.formatted())")
                     .font(DS.meta).foregroundStyle(.secondary)
@@ -494,30 +602,23 @@ private struct CurrentDetail: View {
                 if let errorText { Text(errorText).foregroundStyle(.red) }
                 Button("删除记录", role: .destructive) { deleting = true }
             }.frame(maxWidth: .infinity, alignment: .leading).padding(DS.inset)
-        }.overlay { if event.isPhoto && !event.isCooking { PhotoAssistant(event: event).id(event.revision) } }
+        }
+        #if os(macOS)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { viewport = $0 }
+        #endif
+        .overlay { if event.isPhoto && !event.isCooking { PhotoAssistant(event: event).id(event.revision) } }
         .pageTitle(event.displayTitle)
         .fileExporter(isPresented: $exporting, document: document, contentType: .data,
                       defaultFilename: event.attachmentName ?? event.filename) { result in
             if case .failure(let error) = result { errorText = error.localizedDescription }
         }
         .daymarkSheet(isPresented: $editing) { RevisionEditor(event: event) }
-        .task(id: part) {
-            player?.stop()
-            player = nil
-            errorText = nil
-            guard event.source != .text else { return }
-            do {
-                let data = try await library.journal.original(event, part: part)
-                try Task.checkCancellation()
-                if event.source == .video {
-                    let url = try await library.journal.videoURL(event)
-                    video = AVPlayer(url: url)
-                }
-                if event.source == .file || event.source == .video { document = AttachmentDocument(data: data) }
-                else if event.source == .audio { player = try AVAudioPlayer(data: data) }
-                else { image = previewImage(data); if image == nil { throw JournalError.invalid } }
-            } catch { errorText = error.localizedDescription }
-        }
+        #if os(macOS)
+        .onChange(of: part) { boostWarning = nil }
+        .task(id: "\(part)-\(boosted)") { await loadPart() }
+        #else
+        .task(id: part) { await loadPart() }
+        #endif
         .onDisappear {
             player?.stop()
             video?.pause()
@@ -586,3 +687,62 @@ private struct RevisionEditor: View {
         }
     }
 }
+
+#if os(macOS)
+private struct PhotoViewer: View {
+    let event: LifeEvent
+    let preview: CGImage
+    @Environment(Library.self) private var library
+    @Environment(Privacy.self) private var privacy
+    @Environment(\.dismiss) private var dismiss
+    @State private var detail: CGImage?
+    @State private var failed = false
+    @State private var zoom: CGFloat = 1
+
+    var body: some View {
+        let screen = NSScreen.main?.visibleFrame.size ?? CGSize(width: 1120, height: 760)
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                Button { dismiss() } label: {
+                    Label("关闭", systemImage: "xmark").labelStyle(.titleAndIcon)
+                }
+                .controlSize(.large).fixedSize().layoutPriority(2)
+                .keyboardShortcut(.cancelAction).help("关闭大图 (Esc)")
+                Divider().frame(height: 18)
+                Text(event.occurredAt.formatted()).font(.headline).lineLimit(1)
+                if failed { Text("仅显示预览").foregroundStyle(.secondary) }
+                Spacer()
+                Button { zoom = max(1, zoom / 1.5) } label: { Image(systemName: "minus.magnifyingglass") }
+                    .disabled(zoom <= 1).help("缩小")
+                Button("适应窗口") { zoom = 1 }.disabled(zoom == 1)
+                Button { zoom = min(8, zoom * 1.5) } label: { Image(systemName: "plus.magnifyingglass") }
+                    .disabled(zoom >= 8).help("放大")
+            }.padding(14).fixedSize(horizontal: false, vertical: true).layoutPriority(1)
+            Divider()
+            GeometryReader { proxy in
+                let photo = detail ?? preview
+                let size = PhotoLayout.fit(CGSize(width: photo.width, height: photo.height), in: proxy.size)
+                ScrollView([.horizontal, .vertical]) {
+                    Image(decorative: photo, scale: 1).resizable().scaledToFit()
+                        .frame(width: size.width * zoom, height: size.height * zoom)
+                        .contentShape(Rectangle())
+                        .onTapGesture(count: 2) { zoom = zoom == 1 ? 2 : 1 }
+                        .accessibilityLabel("记录照片大图")
+                        .frame(minWidth: proxy.size.width, minHeight: proxy.size.height)
+                }
+                .defaultScrollAnchor(.center)
+            }.clipped().padding(12).background(Color.primary.opacity(0.04))
+        }
+        .frame(minWidth: 420, idealWidth: min(1280, screen.width * 0.84), maxWidth: .infinity,
+               minHeight: 300, idealHeight: min(960, screen.height * 0.82), maxHeight: .infinity)
+        .modifier(PrivacyCover(privacy: privacy))
+        .task(id: event.id) {
+            do {
+                let larger = try await library.journal.feedThumbnail(event, maxSize: 4096)
+                try Task.checkCancellation()
+                detail = larger
+            } catch { if !Task.isCancelled { failed = true } }
+        }
+    }
+}
+#endif

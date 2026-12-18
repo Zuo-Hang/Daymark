@@ -21,7 +21,23 @@ import ActivityKit
     private(set) var detectedSound = false
     private(set) var inputName = ""
     private var elapsed: TimeInterval = 0
+    #if os(macOS)
+    var microphones: [MacMicrophone] = []
+    var microphoneID = ""
+    private var writer: MacMicrophoneWriter?
+    private var lastSignal: Double = 0
+    var weakInput: Bool { seconds - lastSignal >= 3 }
+
+    func refreshInputs(monologue: Bool) {
+        microphones = MacMicrophone.available()
+        if !microphones.contains(where: { $0.id == microphoneID }) {
+            microphoneID = MacMicrophone.preferred(microphones, system: AVCaptureDevice.default(for: .audio)?.uniqueID,
+                                                   monologue: monologue)
+        }
+    }
+    #else
     private var device: AVAudioRecorder?
+    #endif
     private(set) var draft: AudioDraft?
     private var timer: Task<Void,Never>?
     private(set) var background = false
@@ -98,7 +114,12 @@ import ActivityKit
                 return
             }
             #if os(macOS)
-            inputName = AVCaptureDevice.default(for: .audio)?.localizedName ?? "默认麦克风"
+            guard let selected = microphones.first(where: { $0.id == microphoneID }) else {
+                finish()
+                issue = "请选择可用的麦克风。"
+                return
+            }
+            inputName = selected.name
             self.background = allowBackground
             #else
             let session = AVAudioSession.sharedInstance()
@@ -145,6 +166,16 @@ import ActivityKit
         let file = draft.folder.appendingPathComponent(String(format: "%08d.m4a", count))
         if let free = try FileManager.default.attributesOfFileSystem(forPath: draft.folder.path)[.systemFreeSize] as? NSNumber,
            free.int64Value < 32_000_000 { throw JournalError.missing }
+        #if os(macOS)
+        if let writer {
+            elapsed += try writer.rotate(file)
+        } else {
+            let writer = MacMicrophoneWriter(monologue: draft.monologue == true)
+            try writer.start(id: microphoneID, url: file)
+            self.writer = writer
+            lastSignal = elapsed
+        }
+        #else
         let recorder = try AVAudioRecorder(url: file, settings: [
             AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44100,
             AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 96000
@@ -152,22 +183,43 @@ import ActivityKit
         recorder.isMeteringEnabled = true
         guard recorder.prepareToRecord(), recorder.record() else { throw JournalError.missing }
         device = recorder
+        #endif
         count += 1
         state = .recording
     }
     private func seal() {
+        #if os(macOS)
+        guard let writer else { return }
+        elapsed += writer.stop()
+        seconds = elapsed
+        self.writer = nil
+        #else
         guard let device else { return }
         elapsed = max(seconds, elapsed + device.currentTime)
         seconds = elapsed
         device.stop()
         self.device = nil
+        #endif
     }
     private func tick() {
         guard state == .recording else { return }
+        #if os(macOS)
+        guard let meter = writer?.meter() else {
+            finish()
+            issue = "麦克风未返回音频或写入失败，请检查输入设备和磁盘空间，保留可用片段。"
+            return
+        }
+        seconds = elapsed + meter.seconds
+        level = min(1, max(0, (meter.db + 72) / 72))
+        if meter.db > -50 { lastSignal = seconds; detectedSound = true }
+        if meter.seconds >= 300 {
+            do {
+                try nextPart()
+            } catch { stopForInterruption() }
+        }
+        #else
         guard let device, device.isRecording else { stopForInterruption(); return }
-        #if os(iOS)
         if let activity, activity.activityState != .active { stopForInterruption(); return }
-        #endif
         device.updateMeters()
         level = min(1, max(0, (Double(device.averagePower(forChannel: 0)) + 60) / 60))
         if device.peakPower(forChannel: 0) > -55 { detectedSound = true }
@@ -176,6 +228,7 @@ import ActivityKit
             seal()
             do { try nextPart() } catch { stopForInterruption() }
         }
+        #endif
     }
     func pauseOrResume() {
         if state == .recording {

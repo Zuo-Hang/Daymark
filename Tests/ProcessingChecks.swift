@@ -35,6 +35,9 @@ extension JournalChecks {
         try decoded.read(into: buffer)
         precondition(AudioDraft.hasSignal(buffer) && AudioDraft.playable([sample]).count == 1)
         print("PASS — AAC round trip and silent PCM detection")
+        #if os(macOS)
+        try await checkMacAudio(folder)
+        #endif
         try await watchChecks(folder.appendingPathComponent("watch"), audio: Data(contentsOf: sample))
         try await checkMix(folder, sample: sample)
         let journal = Journal(root: folder.appendingPathComponent("processing"))
@@ -127,6 +130,28 @@ extension JournalChecks {
         let token = "TEST-ONLY-KEY-123"
         let profile = APIProfile(vendor: .deepseek, address: ChatVendor.deepseek.address,
                                  model: "test-model", token: token)
+        #if os(macOS)
+        let session = ForegroundProfile()
+        var reads = 0
+        func loadProfile() -> APIProfile { reads += 1; return profile }
+        precondition(session.current == nil && reads == 0)
+        let firstRead = session.resolve(loadProfile)
+        let secondRead = session.resolve(loadProfile)
+        precondition(firstRead == profile && secondRead == profile && reads == 1)
+        let revision = session.revision
+        session.clear()
+        precondition(session.current == nil && session.revision == revision)
+        do {
+            _ = try session.resolve { throw APIError.credential }
+            fatalError("Expected denied access")
+        } catch APIError.credential {}
+        precondition(session.current == nil)
+        let afterClear = session.resolve(loadProfile)
+        precondition(afterClear == profile && reads == 2)
+        session.invalidate()
+        precondition(session.current == nil && session.revision != revision)
+        print("PASS — lazy Mac AI profile, foreground reuse, invalidation and denied access without Keychain")
+        #endif
         let service = ChatAPI(profile: profile)
         let context = CGContext(data: nil, width: 2000, height: 1000, bitsPerComponent: 8, bytesPerRow: 0,
                                 space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
@@ -252,3 +277,64 @@ extension JournalChecks {
         print("PASS — time-aligned AAC mix, track selection, one transcription input, v7 restore")
     }
 }
+
+#if os(macOS)
+extension JournalChecks {
+    static func checkMacAudio(_ folder: URL) async throws {
+        let options = [MacMicrophone(id: "bt", name: "Headset", builtIn: false),
+                       MacMicrophone(id: "mac", name: "Laptop", builtIn: true)]
+        precondition(MacMicrophone.preferred(options, system: "bt", monologue: false) == "mac")
+        precondition(MacMicrophone.preferred(options, system: "bt", monologue: true) == "bt")
+        precondition(MacMicrophone.preferred([], system: nil, monologue: false).isEmpty)
+        let format = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1)!
+        let pcm = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 48000)!
+        pcm.frameLength = 48000
+        let samples = pcm.floatChannelData![0]
+        func feed(_ writer: MacMicrophoneWriter) throws {
+            var timing = CMSampleTimingInfo(duration: CMTime(value: 1, timescale: 48000),
+                                            presentationTimeStamp: .zero, decodeTimeStamp: .invalid)
+            var sample: CMSampleBuffer?
+            var size = 4
+            guard CMSampleBufferCreate(allocator: nil, dataBuffer: nil, dataReady: false,
+                    makeDataReadyCallback: nil, refcon: nil, formatDescription: format.formatDescription,
+                    sampleCount: 48000, sampleTimingEntryCount: 1, sampleTimingArray: &timing,
+                    sampleSizeEntryCount: 1, sampleSizeArray: &size, sampleBufferOut: &sample) == noErr,
+                  let sample,
+                  CMSampleBufferSetDataBufferFromAudioBufferList(sample, blockBufferAllocator: nil,
+                    blockBufferMemoryAllocator: nil, flags: 0, bufferList: pcm.audioBufferList) == noErr,
+                  CMSampleBufferSetDataReady(sample) == noErr else { throw JournalError.invalid }
+            writer.consume(sample)
+        }
+        for mono in [true, false] {
+            let writer = MacMicrophoneWriter(monologue: mono)
+            let url = folder.appendingPathComponent("quiet-\(mono).m4a")
+            let silence = folder.appendingPathComponent("silent-\(mono).m4a")
+            _ = try writer.rotate(url)
+            for i in 0..<48000 { samples[i] = 0.01 * sin(Float(i) * 0.0627) }
+            try feed(writer)
+            let meter = writer.meter()!
+            precondition(abs(meter.seconds - 1) < 0.05 && abs(meter.db + 40) < 0.1)
+            let duration = try writer.rotate(silence)
+            precondition(abs(duration - 1) < 0.05)
+            for i in 0..<48000 { samples[i] = 0 }
+            try feed(writer)
+            precondition(writer.meter()!.db < -90)
+            _ = writer.stop()
+            precondition(AudioDraft.playable([url, silence]).count == 2)
+            let original = try Data(contentsOf: url)
+            let preview = try await ListeningBoost.preview(url)
+            let player = try AVAudioPlayer(data: preview)
+            precondition(abs(player.duration - 1) < 0.05)
+            let peak = preview.dropFirst(44).withUnsafeBytes { bytes in
+                bytes.bindMemory(to: Int16.self).map { abs(Int($0)) }.max()!
+            }
+            precondition((1000...1800).contains(peak))
+            let after = try Data(contentsOf: url)
+            precondition(original == after)
+        }
+        precondition(ListeningBoost.amplify(0) == 0 && ListeningBoost.amplify(0.01) == 0.04)
+        precondition(ListeningBoost.amplify(1) < 1 && ListeningBoost.amplify(-1) > -1)
+        print("PASS — Mac input preference, AAC rotation, meter, limited playback boost and unchanged source")
+    }
+}
+#endif

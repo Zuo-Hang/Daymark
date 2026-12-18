@@ -41,7 +41,7 @@ struct VisualMedia: Transferable {
     }
     #endif
 
-    private static func read(_ url: URL) throws -> Data {
+    fileprivate static func read(_ url: URL) throws -> Data {
         guard let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
               (1...limit).contains(size) else { throw Failure.size }
         let data = try Data(contentsOf: url)
@@ -76,3 +76,71 @@ struct VisualMedia: Transferable {
         return Self(kind: .video, bytes: bytes, name: "Daymark." + ext, thumbnail: preview, duration: duration)
     }
 }
+
+#if os(macOS)
+// A drag may offer both a file URL and a rendered image. Prefer the file so
+// metadata and original encoding survive, and consume only one representation.
+enum DroppedPhoto {
+    typealias Completion = (Result<VisualMedia, Error>) -> Void
+
+    // Start requesting the representation during onDrop, while the drag is valid.
+    static func load(_ provider: NSItemProvider, completion: @escaping Completion) {
+        guard provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) else {
+            loadImage(provider, completion: completion)
+            return
+        }
+        provider.loadDataRepresentation(forTypeIdentifier: UTType.fileURL.identifier) { data, _ in
+            guard let data, let url = URL(dataRepresentation: data, relativeTo: nil), url.isFileURL,
+                  url.host == nil || url.host == "" || url.host == "localhost" else {
+                loadImage(provider, completion: completion)
+                return
+            }
+            let access = url.startAccessingSecurityScopedResource()
+            defer { if access { url.stopAccessingSecurityScopedResource() } }
+            do {
+                guard try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
+                else { throw VisualMedia.Failure.invalid }
+                completion(.success(try decode(VisualMedia.read(url))))
+            } catch let failure as VisualMedia.Failure {
+                completion(.failure(failure))
+            } catch {
+                // Photo libraries can advertise a URL outside our sandbox.
+                loadImage(provider, completion: completion)
+            }
+        }
+    }
+
+    private static func loadImage(_ provider: NSItemProvider, completion: @escaping Completion) {
+        guard let type = provider.registeredContentTypes.first(where: { $0.conforms(to: .image) }) else {
+            completion(.failure(VisualMedia.Failure.invalid))
+            return
+        }
+        // The provider can delete this URL as soon as the callback returns.
+        provider.loadFileRepresentation(forTypeIdentifier: type.identifier) { url, error in
+            completion(Result {
+                guard let url else { throw error ?? VisualMedia.Failure.invalid }
+                return try decode(VisualMedia.read(url))
+            })
+        }
+    }
+
+    private static func decode(_ data: Data) throws -> VisualMedia {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let identifier = CGImageSourceGetType(source),
+              UTType(identifier as String)?.conforms(to: .image) == true else {
+            throw VisualMedia.Failure.invalid
+        }
+        return try VisualMedia.image(data, camera: false)
+    }
+}
+#endif
+
+#if os(macOS)
+enum PhotoLayout {
+    static func fit(_ image: CGSize, in bounds: CGSize) -> CGSize {
+        guard image.width > 0, image.height > 0, bounds.width > 0, bounds.height > 0 else { return .zero }
+        let scale = min(bounds.width / image.width, bounds.height / image.height, 1)
+        return CGSize(width: image.width * scale, height: image.height * scale)
+    }
+}
+#endif

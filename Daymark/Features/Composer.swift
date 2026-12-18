@@ -244,12 +244,30 @@ struct Composer: View {
                 #if os(iOS)
                 Toggle("允许本次锁屏和后台录音", isOn: $background)
                 #else
+                HStack {
+                    Picker("麦克风", selection: $voice.microphoneID) {
+                        if voice.microphones.isEmpty { Text("未找到麦克风").tag("") }
+                        ForEach(voice.microphones) { mic in
+                            Text(mic.name + (mic.builtIn && !monologue ? " · 推荐" : "")).tag(mic.id)
+                        }
+                    }
+                    Button { voice.refreshInputs(monologue: monologue) } label: {
+                        Image(systemName: "arrow.clockwise")
+                    }.help("刷新麦克风列表")
+                }.onAppear { voice.refreshInputs(monologue: monologue) }
+                if !monologue {
+                    Text("录周围声音建议使用内置麦克风，耳机可能会削弱环境声。")
+                        .font(DS.meta).foregroundStyle(.secondary)
+                }
                 Toggle("切换到其他应用时继续录音", isOn: $background)
                 #endif
                 Button("开始录音") {
                     if monologue { date = Date() }
                     Task { await voice.start(date: date, allowBackground: background, monologue: monologue) }
                 }
+                #if os(macOS)
+                .disabled(voice.microphoneID.isEmpty)
+                #endif
             case .asking: ProgressView("正在请求麦克风权限")
             case .finalizing: ProgressView("正在整理录音")
             case .recording, .paused:
@@ -262,9 +280,16 @@ struct Composer: View {
                 Button("停止录音", role: .destructive) { voice.finish() }
             case .finished: Label("录音已停止，点击保存写入时间线", systemImage: "checkmark.circle")
             }
+            #if os(macOS)
+            if voice.weakInput {
+                Label("最近几秒输入很弱，请检查麦克风和声源距离。", systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.orange)
+            }
+            #else
             if voice.seconds >= 2 && !voice.detectedSound {
                 Text("声音很弱，请靠近麦克风说话并观察电平。").foregroundStyle(.orange)
             }
+            #endif
             if voice.count > 0 {
                 Text("已创建 \(voice.count) 段 · " + (voice.background ? "允许后台" : "仅前台")).font(.caption)
             }

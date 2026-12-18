@@ -29,6 +29,10 @@
 | R6 删除与共享引用 | Journal.delete，每份媒体仅归属一个事件 | 共享媒体不误删，取消后的迟到任务无法重新写回 |
 | R9 本机照片分析 | [PhotoAnalyzer](../Daymark/Features/PhotoAnalyzer.swift) 和 [PhotoChecks](../Tests/PhotoChecks.swift) | 自动入队、手动模式、缺模型、拒绝与删除、v6 校验、外部摘要隔离 |
 | R20 定位策略 | [采样策略](../Daymark/Core/RoutePoint.swift) · [合成测试](../Tests/SamplingChecks.swift) | 旧设置迁移、分档、充电与低电量、近距离和折返、重传和删除。真机另验撤权、静止重启、后台指示、补点、无运动授权和耗电 |
+| R28 Mac 详情看图 | [图片布局](../Daymark/Core/VisualMedia.swift) · [大图弹窗](../Daymark/Features/Timeline.swift) · [合成测试](../Tests/VisualMediaChecks.swift) | 宽窄分栏、长截图与小图等比适配，检查最小尺寸和放大时左上角关闭按钮完整可见，另验双击、点击关闭、Esc 和失焦锁屏 |
+| R27 Mac 照片浏览 | [时间线](../Daymark/Features/Timeline.swift) · [外部 AI](../Daymark/Features/PhotoAssistant.swift) · [凭证](../Daymark/Core/ChatAPI.swift) | 浏览不读取摘要密钥，合成配置验证会话复用、拒绝与失效。缩略图横竖图及长截图不裁切；真机另验主动外部 AI 授权与应用锁 |
+| R26 Mac 拖入照片 | [主窗口](../DaymarkMac/Desktop.swift) · [图片解码](../Daymark/Core/VisualMedia.swift) · [合成回归](../Tests/VisualMediaChecks.swift) | 文件优先、内联图片、非图片与纯链接拒绝、原件一致性、手动分析不排队。另验 Finder 和照片 App 实拖、锁定、历史日期与未保存编辑器互不干扰 |
+| R25 Mac 麦克风与回放 | [采集与增强](../Daymark/Core/AudioDraft.swift) · [合成回归](../Tests/ProcessingChecks.swift) | 输入优先级、弱音与静音、PCM 转换、分段可读、回放限幅、原件不变。真机另验授权、蓝牙切换、拔出、暂停续录和长录 |
 | R24 Mac 管理页 | [管理组件](../DaymarkMac/Management.swift) · [页面](../Daymark/Features/DataCenter.swift) | 查看浅色宽窗、深色窄窗、主题选中、空库与非空库按钮、密钥折叠和隐私提示 |
 | R23 健康持久化 | [样本与压缩](../Daymark/Core/HealthArchive.swift) · [档案](../Tests/HealthArchiveChecks.swift) · [独立读取](../Tests/verify_health.py) | 事务回滚、扫描续传、关闭授权不外发、去重、删除屏障、加密恢复、旧格式。真机另验授权扩展、撤权、长时间导入、可用空间及 Mac 断连重试 |
 | R22 每日健康 | [读取](../Daymark/Features/HealthReader.swift) · [页面](../Daymark/Features/HealthPage.swift) · [测试](../Tests/HealthChecks.swift) | 合成跨夜、重叠、间隙、空样本、夏令时。真机逐项验证签名、选择性授权、撤权、迟到样本、路线单独授权、锁定与解锁刷新 |

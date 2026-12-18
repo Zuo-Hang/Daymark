@@ -7,17 +7,29 @@ struct PhotoAssistant: View {
     @AppStorage("assistantY") private var y = 0.82
     @GestureState private var offset: CGSize = .zero
     @State private var request: Request?
+    #if os(macOS)
+    private var recipient: String { "使用已保存的接口" }
+    #else
     @State private var target: APIProfile?
     private var recipient: String { (try? target?.endpoint().host) ?? "未配置" }
+    #endif
     private struct Request: Identifiable {
         let id = UUID()
         let base: Analysis?
+        #if os(macOS)
+        let direct: Bool
+        #else
         let destination: APIProfile?
+        #endif
     }
     private var record: ProcessingRecord? { library.service.records[event.id] }
     private func open(_ quick: Bool) {
         guard request == nil else { return }
+        #if os(macOS)
+        request = Request(base: record?.latest(for: event), direct: quick && record?.hasActiveJob != true)
+        #else
         request = Request(base: record?.latest(for: event), destination: quick && record?.hasActiveJob != true ? target : nil)
+        #endif
     }
     var body: some View {
         GeometryReader { proxy in
@@ -43,10 +55,16 @@ struct PhotoAssistant: View {
             .position(x: inset + min(width, max(0, x * width + offset.width)),
                       y: inset + min(height, max(0, y * height + offset.height)))
         }
+        #if os(macOS)
+        .daymarkSheet(item: $request) { request in
+            SendPreview(event: event, base: request.base, direct: request.direct)
+        }
+        #else
         .task { target = try? ProfileStore.read() }
         .daymarkSheet(item: $request) { request in
             SendPreview(event: event, base: request.base, quickTarget: request.destination)
         }
+        #endif
     }
 }
 

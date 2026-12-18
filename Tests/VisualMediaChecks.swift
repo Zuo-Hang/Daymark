@@ -1,8 +1,53 @@
 import AVFoundation
+import UniformTypeIdentifiers
 
 extension JournalChecks {
     static func checkVisualMedia(folder: URL, image: Data, audio: URL) async throws {
         let imported = try VisualMedia.image(image, camera: false)
+        #if os(macOS)
+        for bounds in [CGSize(width: 364, height: 456), CGSize(width: 900, height: 600)] {
+            for imageSize in [CGSize(width: 1600, height: 900), CGSize(width: 220, height: 1600),
+                              CGSize(width: 1600, height: 1600), CGSize(width: 80, height: 60)] {
+                let fitted = PhotoLayout.fit(imageSize, in: bounds)
+                precondition(fitted.width <= bounds.width + 0.01 && fitted.height <= bounds.height + 0.01)
+                precondition(fitted.width <= imageSize.width && fitted.height <= imageSize.height)
+                precondition(abs(fitted.width / fitted.height - imageSize.width / imageSize.height) < 0.001)
+            }
+        }
+        precondition(PhotoLayout.fit(CGSize(width: 100, height: 200), in: .zero) == .zero)
+        print("PASS — Mac detail photo fits wide and narrow panes without cropping or enlarging small images")
+        func loadDrop(_ provider: NSItemProvider) async throws -> VisualMedia {
+            try await withCheckedThrowingContinuation { continuation in
+                DroppedPhoto.load(provider) { continuation.resume(with: $0) }
+            }
+        }
+        let file = folder.appendingPathComponent("dragged photo.jpg")
+        try image.write(to: file)
+        let finder = NSItemProvider(object: file as NSURL)
+        finder.registerDataRepresentation(forTypeIdentifier: UTType.jpeg.identifier, visibility: .all) { complete in
+            complete(Data([0]), nil)
+            return nil
+        }
+        let fromFinder = try await loadDrop(finder)
+        let clipboard = NSItemProvider()
+        clipboard.registerDataRepresentation(forTypeIdentifier: UTType.jpeg.identifier, visibility: .all) { complete in
+            complete(image, nil)
+            return nil
+        }
+        let fromData = try await loadDrop(clipboard)
+        precondition(fromFinder.kind == .photo && fromFinder.bytes == image && fromData.bytes == image)
+        await rejects { _ = try await loadDrop(NSItemProvider(object: audio as NSURL)) }
+        await rejects { _ = try await loadDrop(NSItemProvider(object: URL(string: "https://example.invalid/photo.jpg")! as NSURL)) }
+        let dropJournal = Journal(root: folder.appendingPathComponent("photo-drop"))
+        try await dropJournal.load()
+        let date = Date(timeIntervalSince1970: 1700000000)
+        try await dropJournal.add(.photo, text: "", date: date, media: fromFinder.bytes, queuePhoto: false)
+        let dropped = await dropJournal.events
+        let jobs = await dropJournal.processing
+        let stored = try await dropJournal.original(dropped[0])
+        precondition(dropped.count == 1 && dropped[0].occurredAt == date && stored == image && jobs.isEmpty)
+        print("PASS — Mac photo drop, file priority, inline JPEG, original bytes, manual analysis and invalid inputs")
+        #endif
         let shot = try VisualMedia.image(image, camera: true)
         precondition(imported.kind == .photo && shot.kind == .camera && imported.bytes == image)
         await rejects { _ = try VisualMedia.image(Data([0]), camera: false) }

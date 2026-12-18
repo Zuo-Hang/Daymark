@@ -80,14 +80,60 @@ struct APIProfile: Codable, Equatable, Sendable {
     }
 }
 
+#if os(macOS)
+// Only an explicit AI action may populate this foreground-only cache.
+final class ForegroundProfile {
+    private(set) var current: APIProfile?
+
+    func resolve(_ load: () throws -> APIProfile?) rethrows -> APIProfile? {
+        if let current { return current }
+        current = try load()
+        return current
+    }
+
+    func clear() { current = nil }
+
+    // In-flight replies survive a switch to another app. Editing or removing
+    // the profile invalidates them even when the cache has already been cleared.
+    private(set) var revision = UUID()
+    func invalidate() {
+        clear()
+        revision = UUID()
+    }
+}
+#endif
+
 // One atomic Keychain item prevents accidentally pairing a saved key with another host.
-enum ProfileStore {
+@MainActor enum ProfileStore {
+    #if os(macOS)
+    private static let session = ForegroundProfile()
+    static func endSession() { session.clear() }
+    #endif
+
+    static func read() throws -> APIProfile? {
+        #if os(macOS)
+        return try session.resolve(readKeychain)
+        #else
+        return try readKeychain()
+        #endif
+    }
+
+    // A completed network request must never bring up an authentication dialog.
+    static func responseCheck(for profile: APIProfile) -> @MainActor () throws -> Bool {
+        #if os(macOS)
+        let revision = session.revision
+        return { session.revision == revision && (session.current == nil || session.current == profile) }
+        #else
+        return { try readKeychain() == profile }
+        #endif
+    }
+
     static private var query: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
          kSecAttrService as String: (Bundle.main.bundleIdentifier ?? "Daymark") + ".summaries",
          kSecAttrAccount as String: "chat-profile-v1"]
     }
-    static func read() throws -> APIProfile? {
+    private static func readKeychain() throws -> APIProfile? {
         var request = query
         request[kSecReturnData as String] = true
         var result: CFTypeRef?
@@ -102,6 +148,9 @@ enum ProfileStore {
         _ = try profile.endpoint()
         let payload: [String: Any] = [kSecValueData as String: try JSONEncoder().encode(profile),
             kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]
+        #if os(macOS)
+        session.invalidate()
+        #endif
         var status = SecItemUpdate(query as CFDictionary, payload as CFDictionary)
         if status == errSecItemNotFound {
             status = SecItemAdd(query.merging(payload) { _, new in new } as CFDictionary, nil)
@@ -109,6 +158,9 @@ enum ProfileStore {
         guard status == errSecSuccess else { throw APIError.credential }
     }
     static func remove() throws {
+        #if os(macOS)
+        session.invalidate()
+        #endif
         let status = SecItemDelete(query as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else { throw APIError.credential }
     }

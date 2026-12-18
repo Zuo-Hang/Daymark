@@ -102,7 +102,12 @@ struct APISettings: View {
 struct SendPreview: View {
     let event: LifeEvent
     let base: Analysis?
+    #if os(macOS)
+    var direct = false
+    #else
     var quickTarget: APIProfile? = nil
+    private var direct: Bool { quickTarget != nil }
+    #endif
     @AppStorage("photoPromptRules") private var rules = Data()
     @State private var extra = ""
     @State private var started = false
@@ -140,7 +145,7 @@ struct SendPreview: View {
     var body: some View {
         NavigationStack {
             Form {
-                if quickTarget != nil && photo == nil && issue == nil {
+                if direct && photo == nil && (!started || profile != nil) && issue == nil {
                     ProgressView("正在本机准备照片")
                 } else if let answer {
                     PhotoResultEditor(text: $draft, saving: operation != nil) { save(answer) }
@@ -212,14 +217,17 @@ struct SendPreview: View {
                     guard !started else { return }
                     started = true
                     profile = try ProfileStore.read()
-                    if quickTarget != nil && profile == nil { issue = "配置已变更，请重新打开。" }
+                    #if os(iOS)
+                    if direct && profile == nil { issue = "配置已变更，请重新打开。" }
+                    allowQuick = allowQuick && profile == quickTarget
+                    #endif
                     if event.isPhoto && profile != nil {
                         let bytes = try await library.journal.original(event)
                         let prepared = try await Task.detached { try SummaryPhoto(original: bytes) }.value
                         try Task.checkCancellation()
                         guard previewImage(prepared.jpeg) != nil else { throw APIError.image }
                         photo = prepared
-                        if allowQuick, let profile, profile == quickTarget, count == 1, phase == .active, ready {
+                        if direct, allowQuick, let profile, count == 1, phase == .active, ready {
                             consent = true
                             send(profile)
                         }
@@ -250,9 +258,10 @@ struct SendPreview: View {
                 else { throw AnalysisFailure.stale }
                 try Task.checkCancellation()
                 guard phase == .active else { return }
+                let stillCurrent = ProfileStore.responseCheck(for: profile)
                 let response = try await ChatAPI(profile: profile).summarize(text, photo: attachment, prompt: instruction)
                 try Task.checkCancellation()
-                guard try ProfileStore.read() == profile else { throw AnalysisFailure.stale }
+                guard try stillCurrent() else { throw AnalysisFailure.stale }
                 if attachment != nil {
                     draft = response.text
                     answer = Answer(response: response, host: host, range: start..<(start + text.count))
