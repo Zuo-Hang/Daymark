@@ -1,0 +1,4 @@
+// Override both settings in Signing.local.xcconfig for physical devices.
+DAYMARK_TEAM =
+DAYMARK_APP_ID = com.example.daymark
+#include? "Signing.local.xcconfig"

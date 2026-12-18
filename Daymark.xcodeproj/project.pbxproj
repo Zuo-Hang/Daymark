@@ -1,0 +1,780 @@
+// !$*UTF8*$!
+{
+classes = {
+};
+objectVersion = "56";
+archiveVersion = "1";
+objects = {
+DA7210000000000000000001 = { isa = PBXFileReference; path = Signing.xcconfig; sourceTree = SOURCE_ROOT; lastKnownFileType = text.xcconfig; };
+DA7E0000000000000000001E = { isa = PBXFileReference; path = "Daymark/Core/HealthArchive.swift"; sourceTree = SOURCE_ROOT; lastKnownFileType = sourcecode.swift; };
+DA7E00000000000000000028 = { isa = PBXBuildFile; fileRef = DA7E0000000000000000001E; };
+DA7E00000000000000000032 = { isa = PBXBuildFile; fileRef = DA7E0000000000000000001E; };
+DA7E0000000000000000001F = { isa = PBXFileReference; path = "Daymark/Features/HealthArchivePage.swift"; sourceTree = SOURCE_ROOT; lastKnownFileType = sourcecode.swift; };
+DA7E00000000000000000029 = { isa = PBXBuildFile; fileRef = DA7E0000000000000000001F; };
+DA7E00000000000000000033 = { isa = PBXBuildFile; fileRef = DA7E0000000000000000001F; };
+DA7E00000000000000000005 = { isa = PBXGroup; name = Health; children = (DA7E0000000000000000001E,DA7E0000000000000000001F,DA7E00000000000000000001,DA7E00000000000000000002,DA7E00000000000000000003,DA7E00000000000000000004); sourceTree = "<group>"; };
+DA7E00000000000000000004 = { isa = PBXFileReference; path = "Daymark/Daymark.entitlements"; sourceTree = SOURCE_ROOT; lastKnownFileType = text.plist.entitlements; };
+DA7E0000000000000000000D = { isa = PBXBuildFile; fileRef = DA7E00000000000000000003; };
+DA7E00000000000000000003 = { isa = PBXFileReference; path = "Daymark/Features/HealthPage.swift"; sourceTree = SOURCE_ROOT; lastKnownFileType = sourcecode.swift; };
+DA7E0000000000000000000C = { isa = PBXBuildFile; fileRef = DA7E00000000000000000002; };
+DA7E00000000000000000002 = { isa = PBXFileReference; path = "Daymark/Features/HealthReader.swift"; sourceTree = SOURCE_ROOT; lastKnownFileType = sourcecode.swift; };
+DA7E0000000000000000000B = { isa = PBXBuildFile; fileRef = DA7E00000000000000000001; };
+DA7E00000000000000000001 = { isa = PBXFileReference; path = "Daymark/Core/HealthDay.swift"; sourceTree = SOURCE_ROOT; lastKnownFileType = sourcecode.swift; };
+DA8C0000000000000000001E = { isa = PBXCopyFilesBuildPhase; name = "Embed Watch Content"; dstPath = "$(CONTENTS_FOLDER_PATH)/Watch"; dstSubfolderSpec = 16; files = (DA8C0000000000000000001D); buildActionMask = 2147483647; runOnlyForDeploymentPostprocessing = 0; };
+DA8C0000000000000000001D = { isa = PBXBuildFile; fileRef = DA8C00000000000000000006; settings = { ATTRIBUTES = (RemoveHeadersOnCopy,); }; };
+DA8C0000000000000000001C = { isa = PBXTargetDependency; target = DA8C0000000000000000001A; targetProxy = DA8C0000000000000000001B; };
+DA8C0000000000000000001B = { isa = PBXContainerItemProxy; containerPortal = 000000000000000000000001; proxyType = 1; remoteGlobalIDString = DA8C0000000000000000001A; remoteInfo = DaymarkWatch; };
+DA8C0000000000000000001A = { isa = PBXNativeTarget; name = DaymarkWatch; productName = DaymarkWatch; productType = "com.apple.product-type.application"; productReference = DA8C00000000000000000006; buildConfigurationList = DA8C00000000000000000019; buildPhases = (DA8C00000000000000000014,DA8C00000000000000000016,DA8C00000000000000000015); dependencies = (); buildRules = (); };
+DA8C00000000000000000019 = { isa = XCConfigurationList; buildConfigurations = (DA8C00000000000000000017,DA8C00000000000000000018); defaultConfigurationName = Release; defaultConfigurationIsVisible = 0; };
+DA8C00000000000000000018 = { isa = XCBuildConfiguration; name = Release; buildSettings = {
+SDKROOT = watchos;
+SUPPORTED_PLATFORMS = "watchos watchsimulator";
+WATCHOS_DEPLOYMENT_TARGET = 10.0;
+TARGETED_DEVICE_FAMILY = 4;
+SWIFT_VERSION = 5.0;
+SKIP_INSTALL = YES;
+PRODUCT_NAME = DaymarkWatch;
+MARKETING_VERSION = 0.7.2;
+CURRENT_PROJECT_VERSION = 15;
+CODE_SIGN_STYLE = Automatic;
+"DEVELOPMENT_TEAM[sdk=watchos*]" = "$(DAYMARK_TEAM)";
+COMPANION_ID = com.example.daymark;
+"COMPANION_ID[sdk=watchos*]" = "$(DAYMARK_APP_ID)";
+PRODUCT_BUNDLE_IDENTIFIER = "$(COMPANION_ID).watchkitapp";
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+GENERATE_INFOPLIST_FILE = YES;
+INFOPLIST_KEY_CFBundleDisplayName = Daymark;
+INFOPLIST_KEY_WKApplication = YES;
+INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "$(COMPANION_ID)";
+INFOPLIST_KEY_NSMicrophoneUsageDescription = "仅在你点击随手录音时录制语音，保存至手表并在授权后同步到配对的 iPhone。";
+}; };
+DA8C00000000000000000017 = { isa = XCBuildConfiguration; name = Debug; buildSettings = {
+SDKROOT = watchos;
+SUPPORTED_PLATFORMS = "watchos watchsimulator";
+WATCHOS_DEPLOYMENT_TARGET = 10.0;
+TARGETED_DEVICE_FAMILY = 4;
+SWIFT_VERSION = 5.0;
+SKIP_INSTALL = YES;
+PRODUCT_NAME = DaymarkWatch;
+MARKETING_VERSION = 0.7.2;
+CURRENT_PROJECT_VERSION = 15;
+CODE_SIGN_STYLE = Automatic;
+"DEVELOPMENT_TEAM[sdk=watchos*]" = "$(DAYMARK_TEAM)";
+COMPANION_ID = com.example.daymark;
+"COMPANION_ID[sdk=watchos*]" = "$(DAYMARK_APP_ID)";
+PRODUCT_BUNDLE_IDENTIFIER = "$(COMPANION_ID).watchkitapp";
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+GENERATE_INFOPLIST_FILE = YES;
+INFOPLIST_KEY_CFBundleDisplayName = Daymark;
+INFOPLIST_KEY_WKApplication = YES;
+INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "$(COMPANION_ID)";
+INFOPLIST_KEY_NSMicrophoneUsageDescription = "仅在你点击随手录音时录制语音，保存至手表并在授权后同步到配对的 iPhone。";
+}; };
+DA8C00000000000000000016 = { isa = PBXFrameworksBuildPhase; files = (); buildActionMask = 2147483647; runOnlyForDeploymentPostprocessing = 0; };
+DA8C00000000000000000015 = { isa = PBXResourcesBuildPhase; files = (DA8C0000000000000000000F); buildActionMask = 2147483647; runOnlyForDeploymentPostprocessing = 0; };
+DA8C00000000000000000014 = { isa = PBXSourcesBuildPhase; files = (DA8C0000000000000000000D,DA8C0000000000000000000E,DA8C00000000000000000011); buildActionMask = 2147483647; runOnlyForDeploymentPostprocessing = 0; };
+DA8C00000000000000000008 = { isa = PBXGroup; name = WatchBridge; children = (DA8C00000000000000000001,DA8C00000000000000000002); sourceTree = "<group>"; };
+DA8C00000000000000000007 = { isa = PBXGroup; name = DaymarkWatch; children = (DA8C00000000000000000003,DA8C00000000000000000004,DA8C00000000000000000005); sourceTree = "<group>"; };
+DA8C00000000000000000006 = { isa = PBXFileReference; path = DaymarkWatch.app; explicitFileType = wrapper.application; sourceTree = BUILT_PRODUCTS_DIR; };
+DA8C00000000000000000011 = { isa = PBXBuildFile; fileRef = DA8C00000000000000000001; };
+DA8C00000000000000000010 = { isa = PBXBuildFile; fileRef = DA8C00000000000000000001; };
+DA8C0000000000000000000F = { isa = PBXBuildFile; fileRef = DA8C00000000000000000005; };
+DA8C00000000000000000005 = { isa = PBXFileReference; path = "DaymarkWatch/Assets.xcassets"; sourceTree = SOURCE_ROOT; lastKnownFileType = folder.assetcatalog; };
+DA8C0000000000000000000E = { isa = PBXBuildFile; fileRef = DA8C00000000000000000004; };
+DA8C00000000000000000004 = { isa = PBXFileReference; path = "DaymarkWatch/DaymarkWatchApp.swift"; sourceTree = SOURCE_ROOT; lastKnownFileType = sourcecode.swift; };
+DA8C0000000000000000000D = { isa = PBXBuildFile; fileRef = DA8C00000000000000000003; };
+DA8C00000000000000000003 = { isa = PBXFileReference; path = "DaymarkWatch/WatchStore.swift"; sourceTree = SOURCE_ROOT; lastKnownFileType = sourcecode.swift; };
+DA8C0000000000000000000C = { isa = PBXBuildFile; fileRef = DA8C00000000000000000002; };
+DA8C00000000000000000002 = { isa = PBXFileReference; path = "Daymark/Features/WatchInbox.swift"; sourceTree = SOURCE_ROOT; lastKnownFileType = sourcecode.swift; };
+DA8C0000000000000000000B = { isa = PBXBuildFile; fileRef = DA8C00000000000000000001; };
+DA8C00000000000000000001 = { isa = PBXFileReference; path = "Shared/WatchBridge/WristPacket.swift"; sourceTree = SOURCE_ROOT; lastKnownFileType = sourcecode.swift; };
+DA4D0000000000000000000A = { isa = PBXFileReference; path = Desktop.swift; lastKnownFileType = sourcecode.swift; sourceTree = "<group>"; };
+DA4D0000000000000000000B = { isa = PBXFileReference; path = Camera.swift; lastKnownFileType = sourcecode.swift; sourceTree = "<group>"; };
+DA4D0000000000000000000C = { isa = PBXFileReference; path = AppIcon.icns; lastKnownFileType = image.icns; sourceTree = "<group>"; };
+DA4D0000000000000000000D = { isa = PBXFileReference; path = DaymarkMac.entitlements; lastKnownFileType = text.plist.entitlements; sourceTree = "<group>"; };
+DA4D00000000000000000002 = { isa = PBXGroup; path = DaymarkMac; sourceTree = "<group>"; children = (DA4D0000000000000000000A,DA4D0000000000000000000B,DA4D0000000000000000000C,DA4D0000000000000000000D); };
+DA4D00000000000000000003 = { isa = PBXFileReference; path = Daymark.app; explicitFileType = wrapper.application; sourceTree = BUILT_PRODUCTS_DIR; };
+DA4D00000000000000000190 = { isa = PBXBuildFile; fileRef = 0000000000000000000002BE; };
+DA4D00000000000000000191 = { isa = PBXBuildFile; fileRef = 0000000000000000000002D0; };
+DA4D00000000000000000192 = { isa = PBXBuildFile; fileRef = 0000000000000000000002E0; };
+DA4D00000000000000000302 = { isa = PBXBuildFile; fileRef = 000000000000000000000300; };
+DA4D00000000000000000402 = { isa = PBXBuildFile; fileRef = 000000000000000000000400; };
+DA4D00000000000000000502 = { isa = PBXBuildFile; fileRef = 000000000000000000000500; };
+DA4D00000000000000000512 = { isa = PBXBuildFile; fileRef = 000000000000000000000510; };
+DA4D00000000000000000412 = { isa = PBXBuildFile; fileRef = 000000000000000000000410; };
+DA4D00000000000000000312 = { isa = PBXBuildFile; fileRef = 000000000000000000000310; };
+DA4D00000000000000000193 = { isa = PBXBuildFile; fileRef = 0000000000000000000002F0; };
+DA4D00000000000000000194 = { isa = PBXBuildFile; fileRef = 0000000000000000000002BD; };
+DA4D00000000000000000195 = { isa = PBXBuildFile; fileRef = 0000000000000000000002BC; };
+DA4D00000000000000000196 = { isa = PBXBuildFile; fileRef = 00000000000000000000000A; };
+DA4D00000000000000000197 = { isa = PBXBuildFile; fileRef = 000000000000000000000010; };
+DA4D00000000000000000198 = { isa = PBXBuildFile; fileRef = 0000000000000000000000CA; };
+DA4D00000000000000000199 = { isa = PBXBuildFile; fileRef = 00000000000000000000000B; };
+DA4D0000000000000000019A = { isa = PBXBuildFile; fileRef = 000000000000000000000130; };
+DA4D0000000000000000019B = { isa = PBXBuildFile; fileRef = 0000000000000000000000CB; };
+DA4D0000000000000000019C = { isa = PBXBuildFile; fileRef = 000000000000000000000131; };
+DA4D0000000000000000019D = { isa = PBXBuildFile; fileRef = 0000000000000000000000CC; };
+DA4D0000000000000000019E = { isa = PBXBuildFile; fileRef = 00000000000000000000012C; };
+DA4D0000000000000000019F = { isa = PBXBuildFile; fileRef = 00000000000000000000000D; };
+DA4D000000000000000001A0 = { isa = PBXBuildFile; fileRef = 000000000000000000000132; };
+DA4D000000000000000001A1 = { isa = PBXBuildFile; fileRef = 00000000000000000000012D; };
+DA4D000000000000000001A2 = { isa = PBXBuildFile; fileRef = 00000000000000000000000E; };
+DA4D000000000000000001A3 = { isa = PBXBuildFile; fileRef = 00000000000000000000012E; };
+DA4D000000000000000001A4 = { isa = PBXBuildFile; fileRef = 00000000000000000000000F; };
+DA4D000000000000000001A5 = { isa = PBXBuildFile; fileRef = 000000000000000000000064; };
+DA4D000000000000000001A6 = { isa = PBXBuildFile; fileRef = 0000000000000000000000C8; };
+DA4D000000000000000001A7 = { isa = PBXBuildFile; fileRef = 00000000000000000000012F; };
+DA4D000000000000000001A8 = { isa = PBXBuildFile; fileRef = 000000000000000000000065; };
+DA4D000000000000000001A9 = { isa = PBXBuildFile; fileRef = 0000000000000000000000C9; };
+DA4D000000000000000001AA = { isa = PBXBuildFile; fileRef = 000000000000000000000066; };
+DA4D000000000000000001AB = { isa = PBXBuildFile; fileRef = 000000000000000000000190; };
+DA4D000000000000000001AC = { isa = PBXBuildFile; fileRef = 000000000000000000000191; };
+DA4D000000000000000001AD = { isa = PBXBuildFile; fileRef = 000000000000000000000192; };
+DA4D000000000000000001AE = { isa = PBXBuildFile; fileRef = 000000000000000000000193; };
+DA4D000000000000000001AF = { isa = PBXBuildFile; fileRef = 000000000000000000000194; };
+DA4D000000000000000001B0 = { isa = PBXBuildFile; fileRef = 000000000000000000000195; };
+DA4D000000000000000001B1 = { isa = PBXBuildFile; fileRef = DA4D0000000000000000000A; };
+DA4D000000000000000001B2 = { isa = PBXBuildFile; fileRef = DA4D0000000000000000000B; };
+DA4D00000000000000000004 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (DA7E00000000000000000032,DA7E00000000000000000033,DA8C00000000000000000010,DA4D00000000000000000190,DA4D00000000000000000191,DA4D00000000000000000192,DA4D00000000000000000302,DA4D00000000000000000402,DA4D00000000000000000502,DA4D00000000000000000512,DA4D00000000000000000412,DA4D00000000000000000312,DA4D00000000000000000193,DA4D00000000000000000194,DA4D00000000000000000195,DA4D00000000000000000196,DA4D00000000000000000197,DA4D00000000000000000198,DA4D00000000000000000199,DA4D0000000000000000019A,DA4D0000000000000000019B,DA4D0000000000000000019C,DA4D0000000000000000019D,DA4D0000000000000000019E,DA4D0000000000000000019F,DA4D000000000000000001A0,DA4D000000000000000001A1,DA4D000000000000000001A2,DA4D000000000000000001A3,DA4D000000000000000001A4,DA4D000000000000000001A5,DA4D000000000000000001A6,DA4D000000000000000001A7,DA4D000000000000000001A8,DA4D000000000000000001A9,DA4D000000000000000001AA,DA4D000000000000000001AB,DA4D000000000000000001AC,DA4D000000000000000001AD,DA4D000000000000000001AE,DA4D000000000000000001AF,DA4D000000000000000001B0,DA4D000000000000000001B1,DA4D000000000000000001B2); runOnlyForDeploymentPostprocessing = 0; };
+DA4D000000000000000001F4 = { isa = PBXBuildFile; fileRef = DA4D0000000000000000000C; };
+DA4D00000000000000000005 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (DA4D000000000000000001F4); runOnlyForDeploymentPostprocessing = 0; };
+DA4D00000000000000000006 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+DA4D00000000000000000007 = { isa = XCBuildConfiguration; buildSettings = {
+SDKROOT = macosx;
+SUPPORTED_PLATFORMS = macosx;
+MACOSX_DEPLOYMENT_TARGET = 15.0;
+PRODUCT_BUNDLE_IDENTIFIER = app.daymark.desktop;
+PRODUCT_NAME = Daymark;
+SWIFT_VERSION = 5.0;
+MARKETING_VERSION = 0.7.2;
+CURRENT_PROJECT_VERSION = 15;
+CODE_SIGN_STYLE = Manual;
+CODE_SIGN_IDENTITY = "-";
+CODE_SIGN_ENTITLEMENTS = DaymarkMac/DaymarkMac.entitlements;
+ENABLE_APP_SANDBOX = YES;
+GENERATE_INFOPLIST_FILE = YES;
+INFOPLIST_FILE = DaymarkMac/Info.plist;
+INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
+INFOPLIST_KEY_NSCameraUsageDescription = "拍照和录制视频时使用摄像头。";
+INFOPLIST_KEY_NSMicrophoneUsageDescription = "录音和录像时采集声音。";
+INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "使用设备端语音识别转录录音。";
+INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "导入你选择的影像。";
+}; name = Debug; };
+DA4D00000000000000000008 = { isa = XCBuildConfiguration; buildSettings = {
+CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
+SDKROOT = macosx;
+SUPPORTED_PLATFORMS = macosx;
+MACOSX_DEPLOYMENT_TARGET = 15.0;
+PRODUCT_BUNDLE_IDENTIFIER = app.daymark.desktop;
+PRODUCT_NAME = Daymark;
+SWIFT_VERSION = 5.0;
+MARKETING_VERSION = 0.7.2;
+CURRENT_PROJECT_VERSION = 15;
+CODE_SIGN_STYLE = Manual;
+CODE_SIGN_IDENTITY = "-";
+CODE_SIGN_ENTITLEMENTS = DaymarkMac/DaymarkMac.entitlements;
+ENABLE_APP_SANDBOX = YES;
+GENERATE_INFOPLIST_FILE = YES;
+INFOPLIST_FILE = DaymarkMac/Info.plist;
+INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
+INFOPLIST_KEY_NSCameraUsageDescription = "拍照和录制视频时使用摄像头。";
+INFOPLIST_KEY_NSMicrophoneUsageDescription = "录音和录像时采集声音。";
+INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "使用设备端语音识别转录录音。";
+INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "导入你选择的影像。";
+}; name = Release; };
+DA4D00000000000000000009 = { isa = XCConfigurationList; buildConfigurations = (DA4D00000000000000000007,DA4D00000000000000000008); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+DA4D00000000000000000001 = { isa = PBXNativeTarget; name = DaymarkMac; productName = Daymark; productType = "com.apple.product-type.application"; productReference = DA4D00000000000000000003; buildConfigurationList = DA4D00000000000000000009; buildPhases = (DA4D00000000000000000004,DA4D00000000000000000006,DA4D00000000000000000005); dependencies = (); buildRules = (); };
+0000000000000000000002BE = { path = "Features/PhotoPanel.swift"; isa = "PBXFileReference"; lastKnownFileType = "sourcecode.swift"; sourceTree = "<group>"; };
+0000000000000000000002D0 = { path = "Features/PhotoAssistant.swift"; isa = "PBXFileReference"; lastKnownFileType = "sourcecode.swift"; sourceTree = "<group>"; };
+0000000000000000000002E0 = { path = "Features/ScreenAudio.swift"; isa = "PBXFileReference"; lastKnownFileType = "sourcecode.swift"; sourceTree = "<group>"; };
+000000000000000000000300 = { path = "Core/SyncTransport.swift"; isa = "PBXFileReference"; lastKnownFileType = "sourcecode.swift"; sourceTree = "<group>"; };
+000000000000000000000400 = { path = "Core/RoutePoint.swift"; isa = "PBXFileReference"; lastKnownFileType = "sourcecode.swift"; sourceTree = "<group>"; };
+000000000000000000000500 = { path = "Core/Footprints.swift"; isa = "PBXFileReference"; lastKnownFileType = "sourcecode.swift"; sourceTree = "<group>"; };
+000000000000000000000510 = { path = "Features/FootprintPanel.swift"; isa = "PBXFileReference"; lastKnownFileType = "sourcecode.swift"; sourceTree = "<group>"; };
+000000000000000000000410 = { path = "Features/DailyRoute.swift"; isa = "PBXFileReference"; lastKnownFileType = "sourcecode.swift"; sourceTree = "<group>"; };
+000000000000000000000310 = { path = "Features/LocalSync.swift"; isa = "PBXFileReference"; lastKnownFileType = "sourcecode.swift"; sourceTree = "<group>"; };
+0000000000000000000002F0 = { path = "Core/VisualMedia.swift"; isa = "PBXFileReference"; lastKnownFileType = "sourcecode.swift"; sourceTree = "<group>"; };
+0000000000000000000002C8 = { isa = "PBXBuildFile"; fileRef = "0000000000000000000002BE"; };
+0000000000000000000002D1 = { isa = "PBXBuildFile"; fileRef = "0000000000000000000002D0"; };
+0000000000000000000002E1 = { isa = "PBXBuildFile"; fileRef = "0000000000000000000002E0"; };
+000000000000000000000301 = { isa = "PBXBuildFile"; fileRef = "000000000000000000000300"; };
+000000000000000000000401 = { isa = "PBXBuildFile"; fileRef = "000000000000000000000400"; };
+000000000000000000000501 = { isa = "PBXBuildFile"; fileRef = "000000000000000000000500"; };
+000000000000000000000511 = { isa = "PBXBuildFile"; fileRef = "000000000000000000000510"; };
+000000000000000000000411 = { isa = "PBXBuildFile"; fileRef = "000000000000000000000410"; };
+000000000000000000000311 = { isa = "PBXBuildFile"; fileRef = "000000000000000000000310"; };
+0000000000000000000002F1 = { isa = "PBXBuildFile"; fileRef = "0000000000000000000002F0"; };
+0000000000000000000002BD = { path = "Features/PhotoAnalyzer.swift"; isa = "PBXFileReference"; lastKnownFileType = "sourcecode.swift"; sourceTree = "<group>"; };
+0000000000000000000002C7 = { isa = "PBXBuildFile"; fileRef = "0000000000000000000002BD"; };
+0000000000000000000002BC = { path = "Core/PhotoInsight.swift"; isa = "PBXFileReference"; lastKnownFileType = "sourcecode.swift"; sourceTree = "<group>"; };
+0000000000000000000002C6 = { isa = "PBXBuildFile"; fileRef = "0000000000000000000002BC"; };
+000000000000000000000079 = {
+path = "RecordingWidget.swift";
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+sourceTree = "<group>";
+};
+000000000000000000000086 = {
+isa = "PBXBuildFile";
+fileRef = "000000000000000000000078";
+};
+000000000000000000000002 = {
+isa = "PBXGroup";
+sourceTree = "<group>";
+children = (DA7210000000000000000001,DA7E00000000000000000005,DA8C00000000000000000007,DA8C00000000000000000008,"000000000000000000000003",DA4D00000000000000000002,"000000000000000000000004","00000000000000000000007A");
+};
+000000000000000000000087 = {
+isa = "PBXBuildFile";
+fileRef = "000000000000000000000079";
+};
+00000000000000000000000A = {
+path = "Core/Journal.swift";
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+sourceTree = "<group>";
+};
+000000000000000000000003 = {
+path = "Daymark";
+isa = "PBXGroup";
+sourceTree = "<group>";
+children = ("00000000000000000000000A","0000000000000000000002BE","0000000000000000000002D0","0000000000000000000002E0","000000000000000000000300","000000000000000000000400","000000000000000000000500","000000000000000000000510","000000000000000000000410","000000000000000000000310","0000000000000000000002F0","0000000000000000000002BD","0000000000000000000002BC","00000000000000000000000B","00000000000000000000000C","00000000000000000000000D","00000000000000000000000E","00000000000000000000000F","000000000000000000000010","000000000000000000000064","000000000000000000000065","000000000000000000000066","0000000000000000000000C8","0000000000000000000000C9","0000000000000000000000CA","0000000000000000000000CB","0000000000000000000000CC","00000000000000000000012C","00000000000000000000012D","00000000000000000000012E","00000000000000000000012F","000000000000000000000130","000000000000000000000131","000000000000000000000132","000000000000000000000190","000000000000000000000191","000000000000000000000192","000000000000000000000193","000000000000000000000194","000000000000000000000195");
+};
+000000000000000000000010 = {
+path = "Features/DataCenter.swift";
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+sourceTree = "<group>";
+};
+0000000000000000000000CA = {
+path = "Features/Privacy.swift";
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+sourceTree = "<group>";
+};
+000000000000000000000088 = {
+isa = "PBXFrameworksBuildPhase";
+buildActionMask = "2147483647";
+files = ();
+runOnlyForDeploymentPostprocessing = "0";
+};
+00000000000000000000000B = {
+path = "DaymarkApp.swift";
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+sourceTree = "<group>";
+};
+000000000000000000000004 = {
+isa = "PBXGroup";
+name = "Products";
+sourceTree = "<group>";
+children = (DA8C00000000000000000006,"000000000000000000000006",DA4D00000000000000000003,"00000000000000000000007C");
+};
+000000000000000000000130 = {
+path = "Features/AnalysisPanel.swift";
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+sourceTree = "<group>";
+};
+0000000000000000000000CB = {
+path = "Features/Media.swift";
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+sourceTree = "<group>";
+};
+000000000000000000000089 = {
+isa = "PBXResourcesBuildPhase";
+buildActionMask = "2147483647";
+files = ();
+runOnlyForDeploymentPostprocessing = "0";
+};
+00000000000000000000000C = {
+path = "Assets.xcassets";
+isa = "PBXFileReference";
+lastKnownFileType = "folder.assetcatalog";
+sourceTree = "<group>";
+};
+000000000000000000000005 = {
+productType = "com.apple.product-type.application";
+productReference = "000000000000000000000006";
+buildConfigurationList = "000000000000000000000032";
+productName = "Daymark";
+isa = "PBXNativeTarget";
+buildPhases = ("00000000000000000000001E","00000000000000000000001F","000000000000000000000020","00000000000000000000007D",DA8C0000000000000000001E);
+dependencies = (DA8C0000000000000000001C,"000000000000000000000080");
+name = "Daymark";
+buildRules = ();
+};
+000000000000000000000131 = {
+path = "Features/ProcessingService.swift";
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+sourceTree = "<group>";
+};
+0000000000000000000000CC = {
+path = "Features/CalendarStrip.swift";
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+sourceTree = "<group>";
+};
+0000000000000000000000D2 = {
+isa = "PBXBuildFile";
+fileRef = "0000000000000000000000C8";
+};
+00000000000000000000012C = {
+path = "Core/ChatAPI.swift";
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+sourceTree = "<group>";
+};
+00000000000000000000000D = {
+path = "Design/DesignSystem.swift";
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+sourceTree = "<group>";
+};
+000000000000000000000006 = {
+path = "Daymark.app";
+isa = "PBXFileReference";
+explicitFileType = "wrapper.application";
+sourceTree = "BUILT_PRODUCTS_DIR";
+};
+000000000000000000000020 = {
+isa = "PBXResourcesBuildPhase";
+buildActionMask = "2147483647";
+files = ("000000000000000000000016");
+runOnlyForDeploymentPostprocessing = "0";
+};
+00000000000000000000001A = {
+isa = "PBXBuildFile";
+fileRef = "000000000000000000000010";
+};
+000000000000000000000132 = {
+path = "Features/LocalProviders.swift";
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+sourceTree = "<group>";
+};
+0000000000000000000000D3 = {
+isa = "PBXBuildFile";
+fileRef = "0000000000000000000000C9";
+};
+00000000000000000000012D = {
+path = "Core/Processing.swift";
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+sourceTree = "<group>";
+};
+00000000000000000000000E = {
+path = "Features/Composer.swift";
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+sourceTree = "<group>";
+};
+000000000000000000000014 = {
+isa = "PBXBuildFile";
+fileRef = "00000000000000000000000A";
+};
+000000000000000000000070 = {
+isa = "PBXBuildFile";
+fileRef = "000000000000000000000066";
+};
+00000000000000000000013A = {
+isa = "PBXBuildFile";
+fileRef = "000000000000000000000130";
+};
+0000000000000000000000D4 = {
+isa = "PBXBuildFile";
+fileRef = "0000000000000000000000CA";
+};
+00000000000000000000012E = {
+path = "Core/Pipeline.swift";
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+sourceTree = "<group>";
+};
+00000000000000000000000F = {
+path = "Features/Timeline.swift";
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+sourceTree = "<group>";
+};
+000000000000000000000064 = {
+path = "Core/EventDatabase.swift";
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+sourceTree = "<group>";
+};
+000000000000000000000015 = {
+isa = "PBXBuildFile";
+fileRef = "00000000000000000000000B";
+};
+00000000000000000000013B = {
+isa = "PBXBuildFile";
+fileRef = "000000000000000000000131";
+};
+0000000000000000000000C8 = {
+path = "Core/Period.swift";
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+sourceTree = "<group>";
+};
+0000000000000000000000D5 = {
+isa = "PBXBuildFile";
+fileRef = "0000000000000000000000CB";
+};
+00000000000000000000012F = {
+path = "Features/APISettings.swift";
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+sourceTree = "<group>";
+};
+00000000000000000000002A = {
+isa = "XCBuildConfiguration";
+baseConfigurationReference = DA7210000000000000000001;
+name = "Release";
+buildSettings = {
+SWIFT_OPTIMIZATION_LEVEL = "-O";
+SDKROOT = "iphoneos";
+IPHONEOS_DEPLOYMENT_TARGET = "17.0";
+SWIFT_VERSION = "5.0";
+CLANG_ENABLE_MODULES = "YES";
+DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+};
+};
+000000000000000000000065 = {
+path = "Core/AudioDraft.swift";
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+sourceTree = "<group>";
+};
+000000000000000000000016 = {
+isa = "PBXBuildFile";
+fileRef = "00000000000000000000000C";
+};
+00000000000000000000013C = {
+isa = "PBXBuildFile";
+fileRef = "000000000000000000000132";
+};
+0000000000000000000000C9 = {
+path = "Core/BackupCipher.swift";
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+sourceTree = "<group>";
+};
+0000000000000000000000D6 = {
+isa = "PBXBuildFile";
+fileRef = "0000000000000000000000CC";
+};
+00000000000000000000007A = {
+path = "RecordingWidget";
+isa = "PBXGroup";
+sourceTree = "<group>";
+children = ("000000000000000000000078","000000000000000000000079");
+};
+00000000000000000000001E = {
+isa = "PBXSourcesBuildPhase";
+buildActionMask = "2147483647";
+files = (DA7E00000000000000000028,DA7E00000000000000000029,DA7E0000000000000000000B,DA7E0000000000000000000C,DA7E0000000000000000000D,DA8C0000000000000000000B,DA8C0000000000000000000C,"000000000000000000000014","0000000000000000000002C8","0000000000000000000002D1","0000000000000000000002E1","000000000000000000000301","000000000000000000000401","000000000000000000000501","000000000000000000000511","000000000000000000000411","000000000000000000000311","0000000000000000000002F1","0000000000000000000002C7","0000000000000000000002C6","000000000000000000000015","000000000000000000000017","000000000000000000000018","000000000000000000000019","00000000000000000000001A","00000000000000000000006E","00000000000000000000006F","000000000000000000000070","00000000000000000000007B","0000000000000000000000D2","0000000000000000000000D3","0000000000000000000000D4","0000000000000000000000D5","0000000000000000000000D6","000000000000000000000136","000000000000000000000137","000000000000000000000138","000000000000000000000139","00000000000000000000013A","00000000000000000000013B","00000000000000000000013C","00000000000000000000019A","00000000000000000000019B","00000000000000000000019C","00000000000000000000019D","00000000000000000000019E","00000000000000000000019F");
+runOnlyForDeploymentPostprocessing = "0";
+};
+000000000000000000000066 = {
+path = "Features/VoiceCapture.swift";
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+sourceTree = "<group>";
+};
+000000000000000000000017 = {
+isa = "PBXBuildFile";
+fileRef = "00000000000000000000000D";
+};
+000000000000000000000080 = {
+isa = "PBXTargetDependency";
+target = "000000000000000000000081";
+targetProxy = "00000000000000000000007F";
+};
+000000000000000000000136 = {
+isa = "PBXBuildFile";
+fileRef = "00000000000000000000012C";
+};
+00000000000000000000006E = {
+isa = "PBXBuildFile";
+fileRef = "000000000000000000000064";
+};
+000000000000000000000081 = {
+productType = "com.apple.product-type.app-extension";
+productReference = "00000000000000000000007C";
+buildConfigurationList = "000000000000000000000084";
+productName = "DaymarkRecording";
+isa = "PBXNativeTarget";
+buildPhases = ("000000000000000000000085","000000000000000000000088","000000000000000000000089");
+dependencies = ();
+name = "DaymarkRecording";
+buildRules = ();
+};
+000000000000000000000018 = {
+isa = "PBXBuildFile";
+fileRef = "00000000000000000000000E";
+};
+000000000000000000000032 = {
+isa = "XCConfigurationList";
+defaultConfigurationIsVisible = "0";
+defaultConfigurationName = "Release";
+buildConfigurations = ("000000000000000000000033","000000000000000000000034");
+};
+00000000000000000000001F = {
+isa = "PBXFrameworksBuildPhase";
+buildActionMask = "2147483647";
+files = ();
+runOnlyForDeploymentPostprocessing = "0";
+};
+00000000000000000000007B = {
+isa = "PBXBuildFile";
+fileRef = "000000000000000000000078";
+};
+000000000000000000000137 = {
+isa = "PBXBuildFile";
+fileRef = "00000000000000000000012D";
+};
+00000000000000000000006F = {
+isa = "PBXBuildFile";
+fileRef = "000000000000000000000065";
+};
+000000000000000000000082 = {
+isa = "XCBuildConfiguration";
+name = "Debug";
+buildSettings = {
+LD_RUNPATH_SEARCH_PATHS = ("$(inherited)","@executable_path/Frameworks","@executable_path/../../Frameworks");
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) WIDGET_EXTENSION";
+APPLICATION_EXTENSION_API_ONLY = "YES";
+MARKETING_VERSION = "0.7.2";
+INFOPLIST_FILE = "RecordingWidget/Info.plist";
+SKIP_INSTALL = "YES";
+TARGETED_DEVICE_FAMILY = "1,2";
+GENERATE_INFOPLIST_FILE = "YES";
+CODE_SIGN_STYLE = "Automatic";
+PRODUCT_NAME = "DaymarkRecording";
+PRODUCT_BUNDLE_IDENTIFIER = "com.example.daymark.recording";
+"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]" = "$(DAYMARK_APP_ID).recording";
+"DEVELOPMENT_TEAM[sdk=iphoneos*]" = "$(DAYMARK_TEAM)";
+CURRENT_PROJECT_VERSION = "15";
+};
+};
+000000000000000000000019 = {
+isa = "PBXBuildFile";
+fileRef = "00000000000000000000000F";
+};
+000000000000000000000033 = {
+isa = "XCBuildConfiguration";
+name = "Debug";
+buildSettings = {
+MARKETING_VERSION = "0.7.2";
+INFOPLIST_FILE = "Daymark/Info.plist";
+CODE_SIGN_ENTITLEMENTS = Daymark/Daymark.entitlements;
+TARGETED_DEVICE_FAMILY = "1,2";
+GENERATE_INFOPLIST_FILE = "YES";
+INFOPLIST_KEY_UILaunchScreen_Generation = "YES";
+INFOPLIST_KEY_CFBundleDisplayName = "Daymark";
+INFOPLIST_KEY_NSMicrophoneUsageDescription = "录音或录像时使用麦克风采集声音，保存在本机时间线。";
+CODE_SIGN_STYLE = "Automatic";
+ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon";
+PRODUCT_NAME = "Daymark";
+INFOPLIST_KEY_UIApplicationSceneManifest_Generation = "NO";
+CURRENT_PROJECT_VERSION = "15";
+PRODUCT_BUNDLE_IDENTIFIER = "com.example.daymark";
+"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]" = "$(DAYMARK_APP_ID)";
+"DEVELOPMENT_TEAM[sdk=iphoneos*]" = "$(DAYMARK_TEAM)";
+SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+};
+};
+00000000000000000000007C = {
+path = "DaymarkRecording.appex";
+isa = "PBXFileReference";
+explicitFileType = "wrapper.app-extension";
+sourceTree = "BUILT_PRODUCTS_DIR";
+};
+000000000000000000000138 = {
+isa = "PBXBuildFile";
+fileRef = "00000000000000000000012E";
+};
+00000000000000000000007D = {
+buildActionMask = "2147483647";
+dstSubfolderSpec = "13";
+isa = "PBXCopyFilesBuildPhase";
+runOnlyForDeploymentPostprocessing = "0";
+dstPath = "";
+name = "Embed App Extensions";
+files = ("00000000000000000000007E");
+};
+000000000000000000000083 = {
+isa = "XCBuildConfiguration";
+name = "Release";
+buildSettings = {
+LD_RUNPATH_SEARCH_PATHS = ("$(inherited)","@executable_path/Frameworks","@executable_path/../../Frameworks");
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) WIDGET_EXTENSION";
+APPLICATION_EXTENSION_API_ONLY = "YES";
+MARKETING_VERSION = "0.7.2";
+INFOPLIST_FILE = "RecordingWidget/Info.plist";
+SKIP_INSTALL = "YES";
+TARGETED_DEVICE_FAMILY = "1,2";
+GENERATE_INFOPLIST_FILE = "YES";
+CODE_SIGN_STYLE = "Automatic";
+PRODUCT_NAME = "DaymarkRecording";
+PRODUCT_BUNDLE_IDENTIFIER = "com.example.daymark.recording";
+"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]" = "$(DAYMARK_APP_ID).recording";
+"DEVELOPMENT_TEAM[sdk=iphoneos*]" = "$(DAYMARK_TEAM)";
+CURRENT_PROJECT_VERSION = "15";
+};
+};
+000000000000000000000034 = {
+isa = "XCBuildConfiguration";
+name = "Release";
+buildSettings = {
+MARKETING_VERSION = "0.7.2";
+INFOPLIST_FILE = "Daymark/Info.plist";
+CODE_SIGN_ENTITLEMENTS = Daymark/Daymark.entitlements;
+TARGETED_DEVICE_FAMILY = "1,2";
+GENERATE_INFOPLIST_FILE = "YES";
+INFOPLIST_KEY_UILaunchScreen_Generation = "YES";
+INFOPLIST_KEY_CFBundleDisplayName = "Daymark";
+INFOPLIST_KEY_NSMicrophoneUsageDescription = "录音或录像时使用麦克风采集声音，保存在本机时间线。";
+CODE_SIGN_STYLE = "Automatic";
+ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon";
+PRODUCT_NAME = "Daymark";
+INFOPLIST_KEY_UIApplicationSceneManifest_Generation = "NO";
+CURRENT_PROJECT_VERSION = "15";
+PRODUCT_BUNDLE_IDENTIFIER = "com.example.daymark";
+"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]" = "$(DAYMARK_APP_ID)";
+"DEVELOPMENT_TEAM[sdk=iphoneos*]" = "$(DAYMARK_TEAM)";
+SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+};
+};
+000000000000000000000139 = {
+isa = "PBXBuildFile";
+fileRef = "00000000000000000000012F";
+};
+00000000000000000000007E = {
+isa = "PBXBuildFile";
+fileRef = "00000000000000000000007C";
+settings = {
+ATTRIBUTES = ("RemoveHeadersOnCopy");
+};
+};
+000000000000000000000084 = {
+isa = "XCConfigurationList";
+defaultConfigurationIsVisible = "0";
+defaultConfigurationName = "Release";
+buildConfigurations = ("000000000000000000000082","000000000000000000000083");
+};
+000000000000000000000028 = {
+isa = "XCConfigurationList";
+defaultConfigurationIsVisible = "0";
+defaultConfigurationName = "Release";
+buildConfigurations = ("000000000000000000000029","00000000000000000000002A");
+};
+00000000000000000000007F = {
+isa = "PBXContainerItemProxy";
+containerPortal = "000000000000000000000001";
+remoteGlobalIDString = "000000000000000000000081";
+remoteInfo = "DaymarkRecording";
+proxyType = "1";
+};
+000000000000000000000078 = {
+path = "RecordingAttributes.swift";
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+sourceTree = "<group>";
+};
+000000000000000000000029 = {
+isa = "XCBuildConfiguration";
+baseConfigurationReference = DA7210000000000000000001;
+name = "Debug";
+buildSettings = {
+SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+SDKROOT = "iphoneos";
+IPHONEOS_DEPLOYMENT_TARGET = "17.0";
+SWIFT_VERSION = "5.0";
+CLANG_ENABLE_MODULES = "YES";
+DEBUG_INFORMATION_FORMAT = "dwarf";
+};
+};
+000000000000000000000085 = {
+isa = "PBXSourcesBuildPhase";
+buildActionMask = "2147483647";
+files = ("000000000000000000000086","000000000000000000000087");
+runOnlyForDeploymentPostprocessing = "0";
+};
+000000000000000000000001 = {
+buildConfigurationList = "000000000000000000000028";
+projectDirPath = "";
+projectRoot = "";
+knownRegions = ("zh-Hans","Base");
+isa = "PBXProject";
+productRefGroup = "000000000000000000000004";
+compatibilityVersion = "Xcode 14.0";
+mainGroup = "000000000000000000000002";
+developmentRegion = "zh-Hans";
+targets = (DA8C0000000000000000001A,"000000000000000000000005",DA4D00000000000000000001,"000000000000000000000081");
+};
+000000000000000000000190 = {
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+path = "Core/Life.swift";
+sourceTree = "<group>";
+};
+00000000000000000000019A = {
+isa = "PBXBuildFile";
+fileRef = "000000000000000000000190";
+};
+000000000000000000000191 = {
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+path = "Features/LifeViews.swift";
+sourceTree = "<group>";
+};
+00000000000000000000019B = {
+isa = "PBXBuildFile";
+fileRef = "000000000000000000000191";
+};
+000000000000000000000192 = {
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+path = "Features/KitchenAlerts.swift";
+sourceTree = "<group>";
+};
+00000000000000000000019C = {
+isa = "PBXBuildFile";
+fileRef = "000000000000000000000192";
+};
+000000000000000000000193 = {
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+path = "Features/StockView.swift";
+sourceTree = "<group>";
+};
+00000000000000000000019D = {
+isa = "PBXBuildFile";
+fileRef = "000000000000000000000193";
+};
+000000000000000000000194 = {
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+path = "Features/KitchenView.swift";
+sourceTree = "<group>";
+};
+00000000000000000000019E = {
+isa = "PBXBuildFile";
+fileRef = "000000000000000000000194";
+};
+000000000000000000000195 = {
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+path = "Features/CookingView.swift";
+sourceTree = "<group>";
+};
+00000000000000000000019F = {
+isa = "PBXBuildFile";
+fileRef = "000000000000000000000195";
+};
+};
+rootObject = "000000000000000000000001";
+}

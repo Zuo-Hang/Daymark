@@ -1,0 +1,44 @@
+# macOS and Xcode user state
+.DS_Store
+xcuserdata/
+*.xcuserstate
+*.xccheckout
+*.xcscmblueprint
+
+# Local builds and test results
+DerivedData/
+.build/
+build/
+*.xcarchive/
+*.xcresult/
+*.dSYM/
+*.ipa
+*.log
+
+# Local settings, signing material and device pairing
+.env
+.env.*
+!.env.example
+*.local.xcconfig
+*.p12
+*.p8
+*.key
+*.pem
+*.mobileprovision
+*.provisionprofile
+Daymark-link
+
+# Private Daymark stores, drafts, media and exports
+Daymark-v1/
+RecordingDrafts/
+RouteInbox/
+*.sqlite*
+*.m4a
+*.mov
+Daymark.json
+Daymark-encrypted*
+*.gpx
+*.geojson
+*.kml
+/Backups/
+/Exports/
